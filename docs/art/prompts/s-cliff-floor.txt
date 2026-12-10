@@ -1,0 +1,8 @@
+Create a wide 3:2 landscape image: the near rock LEDGE floor of an ORIGINAL 2.5D side-view pixel-art brawler stage called "Storm Cliffs", seen from a slight 3/4 top-down angle like the attached reference.
+Content: the top 45% of the image is flat solid magenta (#ff00ff). The bottom 55% is a wide flat stone cliff top that reaches the left and right edges: cracked grey stone slabs (#5f5a52, #4b4741, highlights #7d776c), small pebbles and tufts of grass, a thin bright top edge. The bottom 15% is the rough dark rock face of the cliff dropping away (#3a3631) with jagged lower edge. The texture must tile horizontally (left and right edges match). No objects on the ledge.
+
+Art rules (follow exactly):
+- Match the attached style reference image: crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no smooth gradients, no 3D render look. Banded flat colours only.
+- Warm key light from the upper left, cool purple shadows on the lower right, 2-3 shading steps per material.
+- No characters, no people, no animals, no text, no numbers, no logos, no HUD, no watermark.
+- Everything above the ledge is ONE flat solid magenta colour (#ff00ff).

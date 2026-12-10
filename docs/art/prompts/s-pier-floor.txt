@@ -1,0 +1,8 @@
+Create a wide 3:2 landscape image: the near FLOOR of an ORIGINAL 2.5D side-view pixel-art brawler stage called "Sunset Pier", seen from a slight 3/4 top-down angle like the attached reference.
+Content: the top 45% of the image is flat solid magenta (#ff00ff). The bottom 55% is a wide wooden boardwalk deck that reaches the left and right edges: planks run left to right (#7a4f35, #5b3826, highlights #8f6243), with staggered plank seams, nail dots and a few knots, a thin bright top edge where the deck meets the background. The bottom 15% is the dark front beam of the pier and deep harbor water under it with wooden piles. The deck texture must tile horizontally (left and right edges match). No railing, no objects on the deck.
+
+Art rules (follow exactly):
+- Match the attached style reference image: crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no smooth gradients, no 3D render look. Banded flat colours only.
+- Warm key light from the upper left, cool purple shadows on the lower right, 2-3 shading steps per material.
+- No characters, no people, no animals, no text, no numbers, no logos, no HUD, no watermark.
+- Everything above the deck is ONE flat solid magenta colour (#ff00ff).

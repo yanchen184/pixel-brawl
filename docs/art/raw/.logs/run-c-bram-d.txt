@@ -1,0 +1,2 @@
+OK C:/Users/user/orca/workspaces/pixel-brawl/scorpionfish/docs/art/raw/c-bram-d.png (1536, 1024) RGB
+EXIT 0

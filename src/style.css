@@ -343,8 +343,15 @@ h3 {
 
 .char-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   gap: 0.5rem;
+}
+
+.char-portrait {
+  width: 64px;
+  height: auto;
+  image-rendering: pixelated;
+  border-bottom: 2px solid currentColor;
 }
 
 .char-head h2 {

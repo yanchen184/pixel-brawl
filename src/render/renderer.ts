@@ -1,12 +1,13 @@
 import { EffectLayer, type EffectName } from '../effects';
-import type { Fighter, GameEvent, GameState, Item, Projectile, ProjectileKind, StageId, Team } from '../logic';
+import { ITEM_DEFS, type Fighter, type GameEvent, type GameState, type Item, type Projectile, type ProjectileKind, type StageId, type Team } from '../logic';
 import { frameFor } from './anim';
 import { easeCamera, frameFighters, type CameraView } from './camera';
 import { drawPixelText } from './pixelText';
 import { Popups } from './popups';
-import type { SpriteSheet } from './sprites';
+import type { Art, PropName } from './art';
+import type { AtlasFrame, SpriteSheet } from './sprites';
 import { Stage } from './stage';
-import { VIEW_H, VIEW_W, screenY } from './view';
+import { RES, VIEW_H, VIEW_W, screenY } from './view';
 
 export interface FighterTag {
   readonly label: string;
@@ -21,16 +22,10 @@ const SHAKE = { strong: 4, item: 3, land: 3, special: 6, ko: 8 } as const;
 const REDUCED_SHAKE = 0.3;
 const HURT_FLASH: ReadonlySet<Fighter['action']> = new Set(['hurt', 'fall', 'guardStun']);
 const POPUP = { light: '#fff3b0', strong: '#ffb347', special: '#ff5ad1', guard: '#7ae6ff', ko: '#ff4d4d', heal: '#7ee081', hazard: '#ff7a3d' } as const;
-/** Core colour and size of each projectile kind. */
-const PROJECTILE_LOOK: Readonly<Record<ProjectileKind, { readonly color: string; readonly w: number; readonly h: number; readonly trail: boolean }>> = {
-  shock: { color: '#ffd28a', w: 4, h: 4, trail: true },
-  disc: { color: '#c8fff4', w: 4, h: 4, trail: true },
-  arrow: { color: '#e8f0ff', w: 10, h: 2, trail: false },
-  orb: { color: '#b98cff', w: 7, h: 7, trail: true },
-  mouse: { color: '#d9c7a4', w: 7, h: 4, trail: false },
-  mine: { color: '#ff5a5a', w: 6, h: 3, trail: false },
-  petal: { color: '#ff9ed2', w: 4, h: 4, trail: true },
-};
+/** Projectile kinds that leave a PixelFX trail behind the sprite. */
+const TRAILS: ReadonlySet<ProjectileKind> = new Set(['shock', 'disc', 'orb', 'petal']);
+/** Projectile kinds that spin while flying. */
+const SPINS: ReadonlySet<ProjectileKind> = new Set(['disc', 'petal']);
 
 /** Draws a game state: stage, shadows, items, fighters, projectiles and effects. */
 export class Renderer {
@@ -44,7 +39,7 @@ export class Renderer {
 
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
-    private readonly sheets: ReadonlyMap<string, SpriteSheet>,
+    private readonly art: Art,
     private readonly tags: ReadonlyMap<number, FighterTag>,
     private readonly reducedMotion: () => boolean,
   ) {
@@ -106,7 +101,7 @@ export class Renderer {
       }
       case 'projectile': {
         const p = s.projectiles.find((q) => q.id === e.id);
-        if (p && PROJECTILE_LOOK[p.kind].trail) this.spawnAt(p.kind === 'shock' ? 'waveShock' : 'waveDisc', p.x, p.z, p.y, p.vx < 0, `p${p.id}`);
+        if (p && TRAILS.has(p.kind)) this.spawnAt(p.kind === 'shock' ? 'waveShock' : 'waveDisc', p.x, p.z, p.y, p.vx < 0, `p${p.id}`);
         break;
       }
       case 'projectileEnd':
@@ -177,20 +172,21 @@ export class Renderer {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#120c1c';
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    ctx.setTransform(z, 0, 0, z, ox, oy);
+    ctx.fillRect(0, 0, VIEW_W * RES, VIEW_H * RES);
+    const world = (): void => ctx.setTransform(z * RES, 0, 0, z * RES, ox * RES, oy * RES);
+    world();
     this.stageFor(s.stage).draw(ctx, cam.x, cam.y, s.tick);
     this.drawShadows(s);
     this.drawSorted(s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    this.effects.draw(ctx, cam.x, cam.y, z, sx, sy);
-    ctx.setTransform(z, 0, 0, z, ox, oy);
+    this.effects.draw(ctx, cam.x, cam.y, z * RES, sx * RES, sy * RES);
+    world();
     this.popups.draw(ctx);
     ctx.restore();
   }
 
   private stageFor(id: StageId): Stage {
-    if (this.stage?.id !== id) this.stage = new Stage(id);
+    if (this.stage?.id !== id) this.stage = new Stage(id, this.art.stages[id], this.art.props);
     return this.stage;
   }
 
@@ -224,47 +220,57 @@ export class Renderer {
 
   private drawFighter(f: Fighter, s: GameState): void {
     const tag = this.tags.get(f.id);
-    const sheet = tag ? this.sheets.get(tag.sheetKey) : undefined;
+    const sheet = tag ? this.art.sheets.get(tag.sheetKey) : undefined;
     if (!sheet) return;
-    const { manifest: m } = sheet;
-    const blink = f.invuln > 0 && Math.floor(f.invuln / 3) % 2 === 0;
-    const { anim, frame } = frameFor(f, m);
-    const row = m.anims[anim];
+    const held = f.holding === null ? undefined : s.items.find((i) => i.id === f.holding);
+    const carrying = held !== undefined && ITEM_DEFS[held.kind].use === 'throw';
+    const won = s.phase === 'over' && s.winner === f.team;
+    const { anim, frame } = frameFor(f, sheet, { carrying, won });
+    const list = sheet.anims[anim];
+    const fr = sheet.frames[list[Math.min(frame, list.length - 1)]];
+    const k = sheet.scale;
     const gx = Math.round(f.x);
     const gy = Math.round(screenY(f.z, f.y));
+    const top = gy - fr.ay * k;
+    const blink = f.invuln > 0 && Math.floor(f.invuln / 3) % 2 === 0;
     const { ctx } = this;
     ctx.save();
     if (blink || f.action === 'ko') ctx.globalAlpha = f.action === 'ko' ? 0.6 : 0.45;
     ctx.translate(gx, gy);
-    ctx.scale(f.facing, 1);
-    const flash = f.freeze > 0 && HURT_FLASH.has(f.action);
-    const src = flash ? this.whiteFrame(sheet, frame, row.row) : sheet.image;
-    const sxp = flash ? 0 : frame * m.frameW;
-    const syp = flash ? 0 : row.row * m.frameH;
-    ctx.drawImage(src, sxp, syp, m.frameW, m.frameH, -m.anchorX, -m.anchorY, m.frameW, m.frameH);
-    ctx.restore();
-    if (f.holding !== null) {
-      const item = s.items.find((i) => i.id === f.holding);
-      if (item) this.drawItem(item);
+    ctx.scale(f.facing * k, k);
+    if (f.freeze > 0 && HURT_FLASH.has(f.action)) {
+      ctx.drawImage(this.whiteFrame(sheet, fr), 0, 0, fr.w, fr.h, -fr.ax, -fr.ay, fr.w, fr.h);
+    } else {
+      ctx.drawImage(sheet.image, fr.x, fr.y, fr.w, fr.h, -fr.ax, -fr.ay, fr.w, fr.h);
     }
-    if (tag && f.hp > 0) this.drawLabel(tag.label, gx, gy - m.anchorY - 3, f.team);
+    ctx.restore();
+    if (held) this.drawHeld(held, f, gx, top, carrying);
+    if (tag && f.hp > 0) this.drawLabel(tag.label, gx, Math.round(top) - 3, f.team);
+  }
+
+  /** A carried throwable sits on the raised hands; a weapon sits at the front hand. */
+  private drawHeld(item: Item, f: Fighter, gx: number, top: number, carrying: boolean): void {
+    const at = carrying
+      ? { ...item, x: gx, y: 0, z: 0 }
+      : { ...item, x: gx + f.facing * 10, y: 0, z: 0 };
+    const y = carrying ? top + 4 : top + 22;
+    this.drawItemAt(at, y, f.facing < 0);
   }
 
   /** One sprite frame painted solid white, used for the hit flash. */
-  private whiteFrame(sheet: SpriteSheet, frame: number, row: number): HTMLCanvasElement {
-    const { frameW: w, frameH: h } = sheet.manifest;
+  private whiteFrame(sheet: SpriteSheet, fr: AtlasFrame): HTMLCanvasElement {
     const c = this.tint;
-    if (c.width !== w || c.height !== h) {
-      c.width = w;
-      c.height = h;
+    if (c.width !== fr.w || c.height !== fr.h) {
+      c.width = fr.w;
+      c.height = fr.h;
     }
     const t = c.getContext('2d');
     if (!t) return c;
     t.globalCompositeOperation = 'copy';
-    t.drawImage(sheet.image, frame * w, row * h, w, h, 0, 0, w, h);
+    t.drawImage(sheet.image, fr.x, fr.y, fr.w, fr.h, 0, 0, fr.w, fr.h);
     t.globalCompositeOperation = 'source-atop';
     t.fillStyle = '#ffffff';
-    t.fillRect(0, 0, w, h);
+    t.fillRect(0, 0, fr.w, fr.h);
     t.globalCompositeOperation = 'source-over';
     return c;
   }
@@ -274,54 +280,36 @@ export class Renderer {
   }
 
   private drawItem(i: Item): void {
+    this.drawItemAt(i, screenY(i.z, i.y));
+  }
+
+  /** Draws a props-atlas frame at world size with its centre at x and its bottom at `bottom`. */
+  private drawProp(name: PropName, x: number, bottom: number, flip: boolean, angle = 0): void {
     const { ctx } = this;
-    const x = Math.round(i.x);
-    const y = Math.round(screenY(i.z, i.y));
-    const box = (bx: number, by: number, w: number, h: number, color: string): void => {
-      ctx.fillStyle = color;
-      ctx.fillRect(x + bx, y + by, w, h);
-    };
-    switch (i.kind) {
-      case 'rock':
-        box(-5, -8, 10, 8, '#1a1220');
-        box(-4, -7, 8, 6, '#8d8a96');
-        box(-3, -7, 3, 2, '#b9b6c2');
-        return;
-      case 'crate':
-        box(-7, -13, 14, 13, '#1a1220');
-        box(-6, -12, 12, 11, '#b07a3e');
-        box(-6, -7, 12, 1, '#7a4f28');
-        box(-1, -12, 1, 11, '#7a4f28');
-        return;
-      case 'stick':
-        box(-9, -4, 18, 4, '#1a1220');
-        box(-8, -3, 16, 2, '#a5713c');
-        box(-8, -3, 3, 2, '#6b4421');
-        return;
-      case 'knife':
-        box(-7, -4, 14, 4, '#1a1220');
-        box(-6, -3, 4, 2, '#5b3a22');
-        box(-2, -3, 8, 2, '#dfe6ee');
-        box(-2, -3, 8, 1, '#ffffff');
-        return;
-      case 'bun':
-        box(-6, -8, 12, 8, '#1a1220');
-        box(-5, -7, 10, 6, '#f3d9a6');
-        box(-3, -7, 6, 2, '#fff1d0');
-        box(-1, -4, 2, 1, '#c9854a');
-        return;
-    }
+    const { image, scale, frames } = this.art.props;
+    const f = frames[name];
+    const w = f.w * scale;
+    const h = f.h * scale;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(bottom - h / 2));
+    if (angle) ctx.rotate(angle);
+    if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(image, f.x, f.y, f.w, f.h, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
+  /** Draws an item with its bottom centre at (i.x, screen y). */
+  private drawItemAt(i: Item, screenBottom: number, flip = false): void {
+    this.drawProp(i.kind, i.x, screenBottom, flip);
   }
 
   private drawProjectileCore(p: Projectile): void {
     const { ctx } = this;
-    const look = PROJECTILE_LOOK[p.kind];
-    const x = Math.round(p.x);
-    const y = Math.round(screenY(p.z, p.y));
-    const armed = p.kind !== 'mine' || p.arm <= 0 || Math.floor(p.arm / 6) % 2 === 0;
-    ctx.fillStyle = '#1a1220';
-    ctx.fillRect(x - Math.ceil(look.w / 2) - 1, y - Math.ceil(look.h / 2) - 1, look.w + 2, look.h + 2);
-    ctx.fillStyle = armed ? look.color : '#7a3030';
-    ctx.fillRect(x - Math.ceil(look.w / 2), y - Math.ceil(look.h / 2), look.w, look.h);
+    const h = this.art.props.frames[p.kind].h * this.art.props.scale;
+    const unarmed = p.kind === 'mine' && p.arm > 0 && Math.floor(p.arm / 6) % 2 === 1;
+    const angle = SPINS.has(p.kind) ? (p.x / 6) % (Math.PI * 2) : 0;
+    if (unarmed) ctx.globalAlpha = 0.45;
+    this.drawProp(p.kind, p.x, screenY(p.z, p.y) + h / 2, p.vx < 0, angle);
+    ctx.globalAlpha = 1;
   }
 }

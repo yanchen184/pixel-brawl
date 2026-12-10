@@ -72,3 +72,14 @@
 #### Scenario: One-tick special from the touch button
 - **WHEN** 同一 tick 按下防＋右＋攻
 - **THEN** 發出朝右的前招；防＋上＋攻為上招；防＋下＋攻為下招（`tests/feel.test.ts`）
+
+### Requirement: Codex stage, prop and effect art
+每個場景 SHALL 由 `public/art/stages.json` 的遠、中、地面三層圖組成，factor 由遠到近遞增、最後一層為 1，載入時驗證（`src/render/art.ts:82`）；第 f 層畫在鏡頭位移 × (1 − f) 的位置做視差（`src/render/stage.ts:28`）。懸崖渡船與工廠蒸氣口 SHALL 畫 `public/art/props.png` 的 `lift`、`ventCold`／`ventHot` 圖格（`src/render/stage.ts:74`、`src/render/stage.ts:84`），道具與飛行物 SHALL 畫同一張圖集的圖格，不用色塊（`src/render/renderer.ts:302`、`src/render/renderer.ts:306`）。PixelFX 特效顏色 SHALL 全部取自 `public/art/palette.json` 的 53 色（`src/effects/catalog.ts:34`）。
+
+#### Scenario: Every stage renders its layers in a fight
+- **WHEN** 分別在 pier、cliff、foundry 開一場 2v2
+- **THEN** 畫面有三層場景圖，沒有載入失敗的請求（`e2e/art.spec.ts`，截圖 `docs/screenshots/art/desktop-fight-cliff.png`）
+
+#### Scenario: Effect colours stay inside the palette
+- **WHEN** 檢查 `EFFECT_COLORS`
+- **THEN** 每個顏色都在 `public/art/palette.json` 內（`tests/art.test.ts`）

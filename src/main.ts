@@ -11,7 +11,8 @@ import { prefersReducedMotion } from './effects';
 import { CHAR_IDS, NO_INPUT, type GameState } from './logic';
 import type { CameraView } from './render/camera';
 import { Renderer, type FighterTag } from './render/renderer';
-import { loadSheets, variantCount, type SpriteSheet } from './render/sprites';
+import { loadArt, type Art } from './render/art';
+import { variantCount } from './render/sprites';
 import { resultText } from './app/result';
 import { OnlineController, type OnlineScreen, type OnlineTestInfo } from './online/onlineController';
 import './style.css';
@@ -58,7 +59,7 @@ async function boot(): Promise<void> {
   ctx.imageSmoothingEnabled = false;
 
   const reducedMotion = (): boolean => prefersReducedMotion() || isShakeReduced();
-  const sheets: ReadonlyMap<string, SpriteSheet> = await loadSheets(CHAR_IDS);
+  const art: Art = await loadArt(CHAR_IDS);
   const keyboard = new Keyboard(window);
   const touch = new TouchControls($('#stick'), $('#knob'), [...document.querySelectorAll<HTMLElement>('.pad-btn')], () => performance.now());
   const hud = new Hud($('#hud'));
@@ -85,7 +86,7 @@ async function boot(): Promise<void> {
 
   let screen: Screen = 'menu';
   let match = new Match({ mode: '2v2', p1Char: 'bram', p2Char: 'suzu', p2: 'off', seed: 99, autoP1: true }, 1);
-  let renderer = new Renderer(ctx, sheets, makeTags(match.roster), reducedMotion);
+  let renderer = new Renderer(ctx, art, makeTags(match.roster), reducedMotion);
 
   const show = (next: Screen): void => {
     screen = next;
@@ -112,7 +113,7 @@ async function boot(): Promise<void> {
       show(`online-${next}`);
     },
     startMatch: (tags, entries) => {
-      renderer = new Renderer(ctx, sheets, tags, reducedMotion);
+      renderer = new Renderer(ctx, art, tags, reducedMotion);
       hud.buildEntries(entries);
       onlineView = null;
     },
@@ -124,7 +125,7 @@ async function boot(): Promise<void> {
 
   const start = (config: MatchConfig): void => {
     match = new Match(config, params.speed);
-    renderer = new Renderer(ctx, sheets, makeTags(match.roster), reducedMotion);
+    renderer = new Renderer(ctx, art, makeTags(match.roster), reducedMotion);
     hud.build(match.roster);
     show('play');
   };
@@ -195,7 +196,7 @@ async function boot(): Promise<void> {
       });
       if (screen === 'menu' && match.resultReady) {
         match = new Match({ ...match.config, seed: match.config.seed + 1 }, 1);
-        renderer = new Renderer(ctx, sheets, makeTags(match.roster), reducedMotion);
+        renderer = new Renderer(ctx, art, makeTags(match.roster), reducedMotion);
       }
       if (screen === 'play' && match.resultReady) finish();
     }

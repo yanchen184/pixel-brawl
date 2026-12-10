@@ -1,0 +1,25 @@
+Create one pixel-art sprite sheet image (4x3 grid of poses) for an ORIGINAL 2.5D side-view beat-em-up game.
+The character is a small clockwork-workshop apprentice girl: light skin, messy orange-red short pigtails, teal goggles pushed up on the forehead, white t-shirt, mustard-yellow overalls with a tool pouch, brown boots, holding a big steel wrench.
+The attached reference image is this same character's earlier sheet: match its design, colors, outfit, pixel size and scale exactly.
+
+Art rules (follow exactly):
+- Crisp pixel art sprite sheet with a clear chunky pixel grid, every art pixel the same size. No blur, no anti-aliasing, no gradients, no 3D look.
+- Every figure has a 1-pixel dark plum outline (#1a1220). Warm key light from the upper left, cool purple shading on the lower right, 2-3 shading steps per material.
+- The background is ONE flat solid magenta color (#ff00ff) everywhere. No floor, no cast shadows, no grid lines, no frames, no text, no numbers, no labels, no effects that touch other poses.
+- Side view, the character always FACES RIGHT. Chunky proportions, about 3 heads tall.
+- The SAME character with the SAME outfit, colors and proportions in every pose. Every pose is drawn at exactly the same scale (a standing pose fills about 75% of its cell height).
+- Poses are laid out in a strict grid: 4 columns and 3 rows, read left to right, top to bottom. Each pose is centered in its own cell with generous empty magenta space around it, and no pose ever overlaps or touches another pose. Feet of every grounded pose sit on the same baseline near the bottom of its cell.
+
+Poses in order:
+1. special 1 wind-up: Wind-up Mouse: crouches and releases a tiny clockwork mouse forward
+2. special 1 release: Wind-up Mouse: crouches and releases a tiny clockwork mouse forward
+3. special 2 wind-up: Spring Jump: springs upward from springs on her boot soles, wrench raised
+4. special 2 peak: Spring Jump: springs upward from springs on her boot soles, wrench raised
+5. special 3 wind-up: Gear Mine: kneels and plants a gear-shaped mine in front
+6. special 3 impact: Gear Mine: kneels and plants a gear-shaped mine in front
+7. victory pose 1: fist raised high, triumphant
+8. victory pose 2: proud stance, grinning
+9. walking while holding a wooden crate overhead (left leg forward)
+10. walking while holding a wooden crate overhead (right leg forward)
+11. charging power: crouched, fists clenched
+12. dizzy: wobbling with eyes closed

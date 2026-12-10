@@ -1,0 +1,8 @@
+Create a wide 3:2 landscape image: the MIDDLE parallax layer of an ORIGINAL 2.5D side-view pixel-art brawler stage called "Sunset Pier". Straight side view.
+Content: one long continuous row of harbor buildings spanning the ENTIRE width from the left edge to the right edge: three tall dock cranes, warehouses with rows of warm lit windows, stacked shipping containers, water towers, a small boat at a jetty. All in dusk-purple silhouettes (#33263f, #2a1f38, #4c3869) lit with orange rim light from the left. The bottom of every structure stands on one perfectly straight horizontal line at 75% of the image height; below that line is magenta. The top quarter is mostly magenta except crane tops.
+
+Art rules (follow exactly):
+- Match the attached style reference image: crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no smooth gradients, no 3D render look. Banded flat colours only.
+- Warm key light from the upper left, cool purple shadows on the lower right, 2-3 shading steps per material.
+- No characters, no people, no animals, no text, no numbers, no logos, no HUD, no watermark.
+- Everything that is not part of the described object is ONE flat solid magenta colour (#ff00ff). No gradients in the background, no shadows on the magenta, no frames.

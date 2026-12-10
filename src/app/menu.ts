@@ -175,7 +175,13 @@ function moveRow(name: string, how: string, desc = ''): HTMLElement {
 export function renderCharCard(card: HTMLElement, id: CharId): void {
   const c = CHARACTERS[id];
   const head = el('header', 'char-head');
-  head.append(el('h2', '', c.name), el('span', 'char-style', c.style));
+  const portrait = document.createElement('img');
+  portrait.className = 'char-portrait';
+  portrait.src = `${import.meta.env.BASE_URL}art/portraits/${id}.png`;
+  portrait.alt = '';
+  portrait.width = 128;
+  portrait.height = 125;
+  head.append(portrait, el('h2', '', c.name), el('span', 'char-style', c.style));
   const stats = el('div', 'stats');
   stats.append(statRow('hp', id), statRow('speed', id), statRow('weight', id));
   const basics = el('ul', 'moves');

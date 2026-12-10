@@ -1,0 +1,14 @@
+Create one pixel-art prop sheet image for an ORIGINAL 2.5D side-view pixel-art brawler, in the style of the attached reference. 2 columns x 3 rows grid, each object centred in its cell with generous empty space, objects never touch.
+1. A suspended wooden lift platform: a long flat rectangular plank platform seen from a slight 3/4 top-down angle (wide, about 4 times wider than tall), iron brackets at both ends, two ropes going straight up from each end out of the cell.
+2. A thick coil of rope with an iron hook.
+3. A rectangular iron floor grate (steam vent) seen from a slight 3/4 top-down angle, about 3 times wider than tall, dark iron bars, cold and dark.
+4. The SAME floor grate, but glowing hot: red-orange light shining up between the bars, amber warning lights blinking at both ends.
+5. A puff of white and pale peach steam cloud, chunky pixel shapes.
+6. A tall puff of steam rising in a column, white to pale orange.
+
+Art rules (follow exactly):
+- Match the attached style reference image: crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no smooth gradients, no 3D render look. Banded flat colours only.
+- Warm key light from the upper left, cool purple shadows on the lower right, 2-3 shading steps per material.
+- No characters, no people, no animals, no text, no numbers, no logos, no HUD, no watermark.
+- Every object has a 1-pixel dark plum outline (#1a1220).
+- Everything that is not part of the described object is ONE flat solid magenta colour (#ff00ff). No gradients in the background, no shadows on the magenta, no frames.
