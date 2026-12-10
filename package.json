@@ -1,0 +1,28 @@
+{
+  "name": "pixel-brawl",
+  "version": "0.1.0",
+  "description": "原創 2.5D 像素格鬥：1v1／2v2，電腦補位，單機與同機雙人",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4317 --strictPort",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "deploy": "npm run build && node scripts/write-version.mjs && wrangler deploy"
+  },
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
+  },
+  "private": true,
+  "dependencies": {
+    "pixelfx": "https://codeload.github.com/patch-gg/pixelfx/tar.gz/5294518ce7c72e48b6100a744596e0acf57f2826"
+  }
+}
