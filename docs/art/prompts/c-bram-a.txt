@@ -1,0 +1,28 @@
+Create one pixel-art sprite sheet image (4x4 grid of poses) for an ORIGINAL 2.5D side-view beat-em-up game.
+The character is a stocky stone-fisted dock porter: tan skin, short spiky dark brown hair, yellow headband with trailing tails, orange sleeveless vest over a white undershirt, yellow cloth belt, wide navy pants, dark brown boots, and big grey rock-like gauntlets on both fists.
+
+Art rules (follow exactly):
+- Crisp pixel art sprite sheet with a clear chunky pixel grid, every art pixel the same size. No blur, no anti-aliasing, no gradients, no 3D look.
+- Every figure has a 1-pixel dark plum outline (#1a1220). Warm key light from the upper left, cool purple shading on the lower right, 2-3 shading steps per material.
+- The background is ONE flat solid magenta color (#ff00ff) everywhere. No floor, no cast shadows, no grid lines, no frames, no text, no numbers, no labels, no effects that touch other poses.
+- Side view, the character always FACES RIGHT. Chunky proportions, about 3 heads tall.
+- The SAME character with the SAME outfit, colors and proportions in every pose. Every pose is drawn at exactly the same scale (a standing pose fills about 75% of its cell height).
+- Poses are laid out in a strict grid: 4 columns and 4 rows, read left to right, top to bottom. Each pose is centered in its own cell with generous empty magenta space around it, and no pose ever overlaps or touches another pose. Feet of every grounded pose sit on the same baseline near the bottom of its cell.
+
+Poses in order:
+1. idle stance, fists up, breathing in
+2. idle stance, breathing out (body 1 pixel lower)
+3. walk cycle frame 1: left leg forward
+4. walk cycle frame 2: legs passing
+5. walk cycle frame 3: right leg forward
+6. walk cycle frame 4: legs passing
+7. run cycle frame 1: leaning forward, long stride
+8. run cycle frame 2: airborne mid-stride
+9. run cycle frame 3: other leg long stride
+10. run cycle frame 4: airborne mid-stride
+11. jump rising: knees tucked, arms up
+12. jump falling: legs extended down
+13. guard: arms crossed in front of the face, braced
+14. hurt: head snapped back, flinching
+15. hurt hard: bent over from a body blow
+16. knocked flying: body horizontal in mid-air, limbs flailing

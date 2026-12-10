@@ -1,0 +1,29 @@
+Create one pixel-art sprite sheet image (4x4 grid of poses) for an ORIGINAL 2.5D side-view beat-em-up game.
+The character is a stocky stone-fisted dock porter: tan skin, short spiky dark brown hair, yellow headband with trailing tails, orange sleeveless vest over a white undershirt, yellow cloth belt, wide navy pants, dark brown boots, and big grey rock-like gauntlets on both fists.
+The attached reference image is this same character's earlier sheet: match its design, colors, outfit, pixel size and scale exactly.
+
+Art rules (follow exactly):
+- Crisp pixel art sprite sheet with a clear chunky pixel grid, every art pixel the same size. No blur, no anti-aliasing, no gradients, no 3D look.
+- Every figure has a 1-pixel dark plum outline (#1a1220). Warm key light from the upper left, cool purple shading on the lower right, 2-3 shading steps per material.
+- The background is ONE flat solid magenta color (#ff00ff) everywhere. No floor, no cast shadows, no grid lines, no frames, no text, no numbers, no labels, no effects that touch other poses.
+- Side view, the character always FACES RIGHT. Chunky proportions, about 3 heads tall.
+- The SAME character with the SAME outfit, colors and proportions in every pose. Every pose is drawn at exactly the same scale (a standing pose fills about 75% of its cell height).
+- Poses are laid out in a strict grid: 4 columns and 4 rows, read left to right, top to bottom. Each pose is centered in its own cell with generous empty magenta space around it, and no pose ever overlaps or touches another pose. Feet of every grounded pose sit on the same baseline near the bottom of its cell.
+
+Poses in order:
+1. first punch wind-up
+2. first punch extended (quick jab)
+3. second punch wind-up
+4. second punch extended (straight with other arm)
+5. finishing strike wind-up
+6. finishing strike fully extended (strongest hit)
+7. running attack wind-up, leaning forward
+8. running attack lunging forward, body low
+9. jump kick in mid-air, leg extended forward
+10. lying flat on the back on the ground
+11. getting up: sitting up on one knee
+12. getting up: almost standing
+13. bending down to pick something up
+14. holding a wooden crate overhead with both hands
+15. throwing: arms swinging back with crate
+16. throwing: arms forward after releasing (empty hands)

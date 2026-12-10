@@ -1,0 +1,14 @@
+Create one pixel-art image: a 3x2 grid of six character portraits (head and shoulders, facing slightly right) for an ORIGINAL 2.5D beat-em-up game's character-select screen. Use the six attached reference sprite sheets for each character's look, outfit and colors; keep them recognisably the same characters.
+Order (left to right, top row then bottom row):
+1. Bram - stocky dock porter, tan skin, spiky dark brown hair, yellow headband, orange vest over white undershirt, grey rock gauntlet raised near the face.
+2. Tink - small workshop apprentice girl, orange-red short pigtails, teal goggles on forehead, mustard-yellow overalls, steel wrench on shoulder.
+3. Gunda - huge wrestler, dark brown skin, shaved head, short black beard, red sleeveless top, steel bracers.
+4. Suzu - rooftop runner girl, very long dark purple high ponytail, teal cropped jacket, pink scarf.
+5. Pell - greenhouse herbalist girl, long leaf-green ponytail with leaf clip, pink top, green sash.
+6. Eko - lighthouse archer, brown short ponytail, yellow headband, green hooded tunic, bow over shoulder.
+Art rules (follow exactly):
+- Crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no gradients, no 3D look.
+- 1-pixel dark plum outline (#1a1220). Warm key light from upper left, cool purple shading lower right, 2-3 shading steps per material.
+- Each portrait sits in its own equal cell, centered, bust cut off at the same chest height at the bottom edge of the cell, heads at the same size and height.
+- Background of the whole image is ONE flat solid magenta (#ff00ff). No frames, no borders, no text, no names, no numbers, no grid lines.
+- Confident, friendly expressions. Original designs; do not imitate any existing game.

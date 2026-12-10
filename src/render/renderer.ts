@@ -1,12 +1,12 @@
 import { EffectLayer, type EffectName } from '../effects';
-import type { Fighter, GameEvent, GameState, Item, Projectile, ProjectileKind, StageId, Team } from '../logic';
+import { ITEM_DEFS, type Fighter, type GameEvent, type GameState, type Item, type Projectile, type ProjectileKind, type StageId, type Team } from '../logic';
 import { frameFor } from './anim';
 import { easeCamera, frameFighters, type CameraView } from './camera';
 import { drawPixelText } from './pixelText';
 import { Popups } from './popups';
-import type { SpriteSheet } from './sprites';
+import type { AtlasFrame, SpriteSheet } from './sprites';
 import { Stage } from './stage';
-import { VIEW_H, VIEW_W, screenY } from './view';
+import { RES, VIEW_H, VIEW_W, screenY } from './view';
 
 export interface FighterTag {
   readonly label: string;
@@ -177,14 +177,15 @@ export class Renderer {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#120c1c';
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    ctx.setTransform(z, 0, 0, z, ox, oy);
+    ctx.fillRect(0, 0, VIEW_W * RES, VIEW_H * RES);
+    const world = (): void => ctx.setTransform(z * RES, 0, 0, z * RES, ox * RES, oy * RES);
+    world();
     this.stageFor(s.stage).draw(ctx, cam.x, cam.y, s.tick);
     this.drawShadows(s);
     this.drawSorted(s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    this.effects.draw(ctx, cam.x, cam.y, z, sx, sy);
-    ctx.setTransform(z, 0, 0, z, ox, oy);
+    this.effects.draw(ctx, cam.x, cam.y, z * RES, sx * RES, sy * RES);
+    world();
     this.popups.draw(ctx);
     ctx.restore();
   }
@@ -226,45 +227,55 @@ export class Renderer {
     const tag = this.tags.get(f.id);
     const sheet = tag ? this.sheets.get(tag.sheetKey) : undefined;
     if (!sheet) return;
-    const { manifest: m } = sheet;
-    const blink = f.invuln > 0 && Math.floor(f.invuln / 3) % 2 === 0;
-    const { anim, frame } = frameFor(f, m);
-    const row = m.anims[anim];
+    const held = f.holding === null ? undefined : s.items.find((i) => i.id === f.holding);
+    const carrying = held !== undefined && ITEM_DEFS[held.kind].use === 'throw';
+    const won = s.phase === 'over' && s.winner === f.team;
+    const { anim, frame } = frameFor(f, sheet, { carrying, won });
+    const list = sheet.anims[anim];
+    const fr = sheet.frames[list[Math.min(frame, list.length - 1)]];
+    const k = sheet.scale;
     const gx = Math.round(f.x);
     const gy = Math.round(screenY(f.z, f.y));
+    const top = gy - fr.ay * k;
+    const blink = f.invuln > 0 && Math.floor(f.invuln / 3) % 2 === 0;
     const { ctx } = this;
     ctx.save();
     if (blink || f.action === 'ko') ctx.globalAlpha = f.action === 'ko' ? 0.6 : 0.45;
     ctx.translate(gx, gy);
-    ctx.scale(f.facing, 1);
-    const flash = f.freeze > 0 && HURT_FLASH.has(f.action);
-    const src = flash ? this.whiteFrame(sheet, frame, row.row) : sheet.image;
-    const sxp = flash ? 0 : frame * m.frameW;
-    const syp = flash ? 0 : row.row * m.frameH;
-    ctx.drawImage(src, sxp, syp, m.frameW, m.frameH, -m.anchorX, -m.anchorY, m.frameW, m.frameH);
-    ctx.restore();
-    if (f.holding !== null) {
-      const item = s.items.find((i) => i.id === f.holding);
-      if (item) this.drawItem(item);
+    ctx.scale(f.facing * k, k);
+    if (f.freeze > 0 && HURT_FLASH.has(f.action)) {
+      ctx.drawImage(this.whiteFrame(sheet, fr), 0, 0, fr.w, fr.h, -fr.ax, -fr.ay, fr.w, fr.h);
+    } else {
+      ctx.drawImage(sheet.image, fr.x, fr.y, fr.w, fr.h, -fr.ax, -fr.ay, fr.w, fr.h);
     }
-    if (tag && f.hp > 0) this.drawLabel(tag.label, gx, gy - m.anchorY - 3, f.team);
+    ctx.restore();
+    if (held) this.drawHeld(held, f, gx, top, carrying);
+    if (tag && f.hp > 0) this.drawLabel(tag.label, gx, Math.round(top) - 3, f.team);
+  }
+
+  /** A carried throwable sits on the raised hands; a weapon sits at the front hand. */
+  private drawHeld(item: Item, f: Fighter, gx: number, top: number, carrying: boolean): void {
+    const at = carrying
+      ? { ...item, x: gx, y: 0, z: 0 }
+      : { ...item, x: gx + f.facing * 10, y: 0, z: 0 };
+    const y = carrying ? top + 4 : top + 22;
+    this.drawItemAt(at, y);
   }
 
   /** One sprite frame painted solid white, used for the hit flash. */
-  private whiteFrame(sheet: SpriteSheet, frame: number, row: number): HTMLCanvasElement {
-    const { frameW: w, frameH: h } = sheet.manifest;
+  private whiteFrame(sheet: SpriteSheet, fr: AtlasFrame): HTMLCanvasElement {
     const c = this.tint;
-    if (c.width !== w || c.height !== h) {
-      c.width = w;
-      c.height = h;
+    if (c.width !== fr.w || c.height !== fr.h) {
+      c.width = fr.w;
+      c.height = fr.h;
     }
     const t = c.getContext('2d');
     if (!t) return c;
     t.globalCompositeOperation = 'copy';
-    t.drawImage(sheet.image, frame * w, row * h, w, h, 0, 0, w, h);
+    t.drawImage(sheet.image, fr.x, fr.y, fr.w, fr.h, 0, 0, fr.w, fr.h);
     t.globalCompositeOperation = 'source-atop';
     t.fillStyle = '#ffffff';
-    t.fillRect(0, 0, w, h);
+    t.fillRect(0, 0, fr.w, fr.h);
     t.globalCompositeOperation = 'source-over';
     return c;
   }
@@ -274,9 +285,14 @@ export class Renderer {
   }
 
   private drawItem(i: Item): void {
+    this.drawItemAt(i, screenY(i.z, i.y));
+  }
+
+  /** Draws an item with its bottom centre at (i.x, screen y). */
+  private drawItemAt(i: Item, screenBottom: number): void {
     const { ctx } = this;
     const x = Math.round(i.x);
-    const y = Math.round(screenY(i.z, i.y));
+    const y = Math.round(screenBottom);
     const box = (bx: number, by: number, w: number, h: number, color: string): void => {
       ctx.fillStyle = color;
       ctx.fillRect(x + bx, y + by, w, h);

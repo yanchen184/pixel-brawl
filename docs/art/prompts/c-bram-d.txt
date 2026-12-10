@@ -1,0 +1,21 @@
+Create one pixel-art sprite sheet image (3x2 grid of poses) for an ORIGINAL 2.5D side-view beat-em-up game.
+The character is a stocky stone-fisted dock porter: tan skin, short spiky dark brown hair, yellow headband with trailing tails, orange sleeveless vest over a white undershirt, yellow cloth belt, wide navy pants, dark brown boots, and big grey rock-like gauntlets on both fists.
+The attached reference image is this same character's earlier sheet: match its design, colors, outfit, pixel size and scale exactly.
+
+Art rules (follow exactly):
+- Crisp pixel art sprite sheet with a clear chunky pixel grid, every art pixel the same size. No blur, no anti-aliasing, no gradients, no 3D look.
+- Every figure has a 1-pixel dark plum outline (#1a1220). Warm key light from the upper left, cool purple shading on the lower right, 2-3 shading steps per material.
+- The background is ONE flat solid magenta color (#ff00ff) everywhere. No floor, no cast shadows, no grid lines, no frames, no text, no numbers, no labels, no effects that touch other poses.
+- Side view, the character always FACES RIGHT. Chunky proportions, about 3 heads tall.
+- The SAME character with the SAME outfit, colors and proportions in every pose. Every pose is drawn at exactly the same scale (a standing pose fills about 75% of its cell height).
+- Poses are laid out in a strict grid: 3 columns and 2 rows, read left to right, top to bottom. Each pose is centered in its own cell with generous empty magenta space around it, and no pose ever overlaps or touches another pose. Feet of every grounded pose sit on the same baseline near the bottom of its cell.
+
+IMPORTANT: the hands hold NOTHING. Do not draw any crate, box, rock or carried object anywhere in this sheet; the game draws the carried object separately.
+
+Poses in order:
+1. crouching low, reaching down to the floor with both EMPTY open hands
+2. standing, both arms raised straight overhead with EMPTY open palms facing up, as if carrying something above the head
+3. walking with both arms raised straight overhead, EMPTY open palms (left leg forward)
+4. walking with both arms raised straight overhead, EMPTY open palms (right leg forward)
+5. throw wind-up: both EMPTY hands pulled back behind the head, leaning back
+6. throw release: both arms thrust forward and slightly up, EMPTY open hands, leaning forward
