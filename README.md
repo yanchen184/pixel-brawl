@@ -2,7 +2,9 @@
 
 原創 2.5D 像素亂鬥：1v1／2v2，電腦補空位，鍵盤同機雙人或手機觸控。線上版 https://brawl.yanchen.app/
 
-鍵盤／觸控 → `src/app`（輸入、選單、HUD）→ `src/logic` 純 TS 模擬（60Hz、種子亂數）→ `src/render` + `src/effects`（Canvas 2D、PixelFX）
+單機：鍵盤／觸控 → `src/app`（輸入、選單、HUD）→ `src/logic` 純 TS 模擬（60Hz、種子亂數）→ `src/render` + `src/effects`（Canvas 2D、PixelFX）
+
+線上：瀏覽器 ⇄ WebSocket ⇄ Cloudflare Worker（`worker/`）→ 每房一個 Durable Object 跑同一套 `src/logic` → 快照／差量 + 事件廣播回各瀏覽器
 
 ## 安裝與開發
 
@@ -28,13 +30,41 @@
 | 布拉姆・震地波／小鈴・星輪斬 | 防 → 前 → 攻 | 25 |
 | 布拉姆・破岩上勾／小鈴・旋風踢 | 防 → 上 → 攻 | 35 |
 
+## 線上對戰
+
+1. 選單按「線上對戰（需登入）」，沒登入會導到 game.yanchen.app 大廳登入，登入後回到原畫面。單機不用登入。
+2. 「建立房間」取得 10 碼房號，按「複製連結」把 `https://brawl.yanchen.app/?room=<房號>` 傳給朋友；朋友開連結或輸入房號加入。
+3. 房內每人選角色與隊伍，房主選 1v1／2v2 後按開始，空位由電腦補上。
+4. 斷線 15 秒內重連回到同一名角色，超過由電腦接手。
+5. 結束後房主按「再來一場」回到同一個房間。
+
+| 項目 | 規則 |
+|------|------|
+| 人數 | 每房最多 4 人 |
+| 身分 | 伺服器驗證大廳 ES256 票證（JWKS、jti 只能用一次），暱稱取自票證 |
+| 房號 | 10 碼亂數，字元集 `0123456789ABCDEFGHJKMNPQRSTVWXYZ` |
+| 同步 | 伺服器權威 60Hz，每 3 tick 廣播；客戶端預測自己、插值他人 |
+| 防護 | 訊息 schema 驗證、每連線限流（容量 60、每秒 40），違規過多以 4002 斷線 |
+
+## 部署
+
+| 項目 | 位置 |
+|------|------|
+| Worker 與靜態資產 | `wrangler.toml`（`name = "pixel-brawl"`，自訂網域 brawl.yanchen.app） |
+| Durable Object | `ROOMS`（房間）、`LEDGER`（已用過的 jti），SQLite 儲存，免費方案可用 |
+| 變數 | `LOBBY_ORIGIN`（大廳網址）、`SPEED`（每 1/60 秒跑幾 tick，正式為 1） |
+
+1. `npx wrangler login`
+2. `npm run deploy`
+3. `curl -s https://brawl.yanchen.app/version.txt` 對照 `git rev-parse HEAD`
+
 ## 指令
 
 | 指令 | 做什麼 |
 |------|--------|
 | `npm test` | Vitest 單元測試（碰撞、傷害、招式辨識、MP、無友傷、勝負、決定性、選單與參數） |
 | `npx playwright install chromium` | 第一次跑 E2E 前安裝瀏覽器 |
-| `npm run test:e2e` | Playwright：1v1、2v2 打到結算，桌機 1440 與手機橫向截圖存到 `docs/screenshots/step1/` |
+| `npm run test:e2e` | Playwright：單機 1v1、2v2 打到結算；線上雙人 2v2（含斷線重連、再戰）。會自動啟動 `e2e/fake-lobby.mjs`（假大廳，port 4319）與 `wrangler dev`（port 4317）。截圖存到 `docs/screenshots/step1/`、`docs/screenshots/step2/` |
 | `npm run build` | 型別檢查 + 產出 `dist/` |
 | `npm run deploy` | build → `dist/version.txt` 寫入目前 commit sha → `wrangler deploy` 到 brawl.yanchen.app |
 
@@ -42,7 +72,9 @@
 
 | 參數 | 作用 |
 |------|------|
-| `test=1` | 開放 `window.__brawl.screen()`／`state()` |
+| `test=1` | 開放 `window.__brawl.screen()`／`state()`／`online()`／`drop()` |
+| `online=1` | 直接開線上入口 |
+| `room=<房號>` | 直接加入該房間 |
 | `speed=1..16` | 每 1/60 秒跑幾個 tick |
 | `auto=1` | P1 也交給電腦 |
 | `start=1&mode=1v1\|2v2` | 跳過選單直接開打 |
@@ -56,10 +88,13 @@
 | `src/effects/` | 可重用特效層（PixelFX 包裝），支援 `prefers-reduced-motion` |
 | `src/render/` | 程序產生的像素 sprite sheet、場景、鏡頭、繪製 |
 | `src/app/` | 鍵盤、觸控、選單、HUD、對戰迴圈、結算文字 |
+| `src/net/` | 線上協定、訊息驗證、房間狀態機、快照差量（伺服器與客戶端共用） |
+| `src/online/` | 大廳登入、WebSocket 連線、預測、房間面板 |
+| `worker/` | Worker 路由、票證驗證、房間 Durable Object |
 | `tests/` | Vitest |
 | `e2e/` | Playwright |
-| `openspec/specs/` | 遊戲規則與操作規格 |
-| `wrangler.toml` | Cloudflare Worker 靜態資產設定（自訂網域，`workers_dev = false`） |
+| `openspec/specs/` | 遊戲規則、操作、線上房間、同步、大廳登入規格 |
+| `wrangler.toml` | Cloudflare Worker、Durable Object 與靜態資產設定（自訂網域，`workers_dev = false`） |
 
 ## 換美術
 
