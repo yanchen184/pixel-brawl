@@ -152,7 +152,7 @@
 |------|------|
 | `src/logic/` | 遊戲規則：`step(state, inputs)`、角色數值、AI、道具、種子亂數。不碰 DOM、不用 `Math.random` |
 | `src/effects/` | 可重用特效層（PixelFX 包裝），支援 `prefers-reduced-motion` |
-| `src/render/` | 程序產生的像素 sprite sheet、場景、鏡頭、繪製 |
+| `src/render/` | 載入 Codex 美術圖集、視差場景、鏡頭、繪製 |
 | `src/app/` | 鍵盤、觸控、選單、HUD、對戰迴圈、結算文字 |
 | `src/net/` | 線上協定、訊息驗證、房間狀態機、快照差量（伺服器與客戶端共用） |
 | `src/online/` | 大廳登入、WebSocket 連線、預測、房間面板 |
@@ -162,9 +162,19 @@
 | `openspec/specs/` | 遊戲規則、操作、打擊手感、線上房間、同步、大廳登入規格 |
 | `wrangler.toml` | Cloudflare Worker、Durable Object 與靜態資產設定（自訂網域，`workers_dev = false`） |
 
-## 換美術
+## 美術
 
-`src/render/sprites.ts` 的 `SPRITE_SOURCES` 以 `角色-配色`（例如 `bram-0`）為 key 填入 PNG 路徑，即可取代程序產生的 sheet。PNG 需符合 `MANIFEST`：每格 32×40、腳底錨點 (16, 38)，列順序照 `src/render/poses.ts` 的 `ANIMS`，每列最多 4 格。
+全部美術由 Codex image_gen 產生，後處理量化到 `public/art/palette.json` 的 53 色。提示詞彙整在 `docs/art/codex-prompts.md`，原圖在 `docs/art/raw/`。
+
+| 東西 | 產生 | 建置 | 輸出 |
+|------|------|------|------|
+| 角色 sprite、頭像 | `scripts/art/gen.sh <name>` | `python scripts/art/build_fighters.py` | `public/art/fighters.png`、`fighters.json`、`portraits/` |
+| 場景三層（遠／中／地面） | `scripts/art/gen.sh s-<stage>-far\|mid\|floor` | `python scripts/art/build_stages.py` | `public/art/stages/`、`stages.json` |
+| 渡船、蒸氣口、道具、飛行物 | `scripts/art/gen.sh props`、`items` | `python scripts/art/build_props.py` | `public/art/props.png`、`props.json` |
+
+改完提示詞跑 `python scripts/art/collect_prompts.py` 更新 `docs/art/codex-prompts.md`。新舊對照：`docs/screenshots/art/before-after.png`。
+
+![before/after](docs/screenshots/art/before-after.png)
 
 ## 授權
 
