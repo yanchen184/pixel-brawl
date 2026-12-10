@@ -117,6 +117,11 @@ test('the host picks survival on the foundry; the guest sees the rules and both 
     await host.page.getByTestId('room-char-pell').click();
     await expect(host.page.locator('#room-teams .room-team')).toHaveCount(4);
     await expect(host.page.locator('#room-teams')).toContainText('訪客小美');
+    const teamTops = await host.page.locator('#room-team button').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(teamTops).toHaveLength(4);
+    expect(new Set(teamTops).size).toBe(1);
+    const teamHeights = await host.page.locator('#room-team button').evaluateAll((els) => els.map((e) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1));
+    expect(teamHeights).toEqual([true, true, true, true]);
     await shot(host.page, 'room');
 
     await host.page.getByTestId('room-start').click();

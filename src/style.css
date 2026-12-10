@@ -315,6 +315,12 @@ h3 {
   flex: 1 1 4.5rem;
 }
 
+.seg-team button {
+  min-width: 0;
+  padding-inline: 0.25rem;
+  white-space: nowrap;
+}
+
 .seg.seg-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
