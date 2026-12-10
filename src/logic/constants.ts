@@ -35,14 +35,13 @@ export const PICKUP_TICKS = 8;
 export const THROW_TICKS = 14;
 export const THROW_SPEED = 6;
 export const ITEM_GRAVITY = 0.16;
-export const MAX_ITEMS = 2;
+export const MAX_ITEMS = 3;
 export const ITEM_SPAWN_MIN = 300;
 export const ITEM_SPAWN_MAX = 540;
 
 /** Ticks the simulation keeps running after a team is wiped out, so the last fall plays out. */
 export const OVER_LINGER = 50;
 
-export const ITEM_DAMAGE = { rock: 22, crate: 36 } as const;
 /** Ground friction applied each tick to sliding fighters. */
 export const FRICTION = 0.8;
 /** Tick of the throw animation on which the item leaves the hand. */

@@ -3,6 +3,7 @@ import { resolveMelee, updateProjectiles } from './combat';
 import { OVER_LINGER } from './constants';
 import { updateFighter } from './fighter';
 import { spawnItems, updateItems } from './items';
+import { updateHazards } from './stage';
 import { StepRng } from './rng';
 import { NO_INPUT, type GameState, type Team, type TickInputs } from './types';
 
@@ -36,6 +37,7 @@ export function step(state: GameState, inputs: TickInputs): GameState {
     updateFighter(s, f, input);
   }
   resolveMelee(s);
+  updateHazards(s);
   updateProjectiles(s);
   updateItems(s);
   if (s.phase === 'fight') spawnItems(s, rng);

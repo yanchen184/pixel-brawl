@@ -1,4 +1,5 @@
 import { CHARACTERS, type Knock, type MoveDef } from './characters';
+import { ITEM_DEFS } from './data/items';
 import {
   BODY_HEIGHT,
   FALL_VX,
@@ -17,7 +18,7 @@ import {
   LAUNCH_STRONG,
   STAGE_WIDTH,
 } from './constants';
-import type { Action, Facing, Fighter, GameState } from './types';
+import type { Action, Facing, Fighter, GameState, Team } from './types';
 
 const BODY_HALF_WIDTH = 8;
 
@@ -37,8 +38,17 @@ export function isHittable(f: Fighter): boolean {
   return f.action !== 'fall' && f.action !== 'down' && f.action !== 'getup' && f.action !== 'ko';
 }
 
+/** The swing of the weapon the fighter holds, if it holds one. */
+export function heldWeapon(s: GameState, f: Fighter): MoveDef | null {
+  if (f.holding === null) return null;
+  const item = s.items.find((i) => i.id === f.holding);
+  if (!item) return null;
+  const def = ITEM_DEFS[item.kind];
+  return def.use === 'weapon' ? def.swing : null;
+}
+
 /** The move whose hitbox the fighter's current action uses, if any. */
-export function currentMove(f: Fighter): MoveDef | null {
+export function currentMove(s: GameState, f: Fighter): MoveDef | null {
   const c = CHARACTERS[f.charId];
   switch (f.action) {
     case 'attack':
@@ -47,8 +57,12 @@ export function currentMove(f: Fighter): MoveDef | null {
       return c.airAttack;
     case 'dash':
       return c.dash;
-    case 'rise':
-      return c.rise.move;
+    case 'rise': {
+      const sp = f.special ? c.specials[f.special] : null;
+      return sp && sp.kind === 'rush' ? sp.move : null;
+    }
+    case 'swing':
+      return heldWeapon(s, f);
     default:
       return null;
   }
@@ -81,6 +95,14 @@ export interface HitSpec {
   readonly item?: boolean;
   /** Hit from a special move (projectile or rising special). */
   readonly special?: boolean;
+  /** Ignores guard. */
+  readonly unblockable?: boolean;
+}
+
+/** Whether `attacker` (fighter id and team) may hurt `t`. Teammates only when friendly fire is on. */
+export function canHit(s: GameState, attacker: { readonly id: number; readonly team: Team }, t: Fighter): boolean {
+  if (t.id === attacker.id) return false;
+  return s.friendlyFire || t.team !== attacker.team;
 }
 
 /** Knocks a fighter off its feet. `power` scales the launch arc. */
@@ -135,7 +157,8 @@ function freeze(f: Fighter | undefined, ticks: number): void {
 export function applyHit(s: GameState, t: Fighter, hit: HitSpec, attacker?: Fighter): void {
   const ex = t.x - hit.facing * 4;
   const ey = t.y + 22;
-  if (!hit.item && isGuardingAgainst(t, hit.facing)) {
+  const weight = CHARACTERS[t.charId].weight;
+  if (!hit.item && !hit.unblockable && isGuardingAgainst(t, hit.facing)) {
     t.hp = Math.max(0, t.hp - Math.max(1, Math.round(hit.damage * GUARD_DAMAGE_RATIO)));
     s.events.push({ type: 'guard', x: ex, z: t.z, y: ey, facing: hit.facing, target: t.id });
     freeze(t, HITSTOP_GUARD);
@@ -147,7 +170,7 @@ export function applyHit(s: GameState, t: Fighter, hit: HitSpec, attacker?: Figh
     }
     setAction(t, 'guardStun');
     t.stun = GUARD_STUN;
-    t.vx = hit.facing * hit.push * 0.8;
+    t.vx = (hit.facing * hit.push * 0.8) / weight;
     return;
   }
   const dealt = Math.min(t.hp, hit.damage);
@@ -173,31 +196,32 @@ export function applyHit(s: GameState, t: Fighter, hit: HitSpec, attacker?: Figh
     });
   }
   if (t.hp <= 0 || hit.knock === 'down' || hit.item || isAirborne(t)) {
-    startFall(t, hit.facing, launchPower(t, hit));
+    startFall(t, hit.facing, launchPower(t, hit) / weight);
     return;
   }
   setAction(t, 'hurt');
   t.stun = hit.stun;
-  t.vx = hit.facing * hit.push;
+  t.vx = (hit.facing * hit.push) / weight;
   t.vz = 0;
   t.facing = (-hit.facing) as Facing;
   t.running = false;
   t.comboStep = 0;
 }
 
-/** Melee hitboxes of every fighter against every enemy. Teammates never hit each other. */
+/** Melee hitboxes of every fighter against everyone it may hit. */
 export function resolveMelee(s: GameState): void {
   for (const a of s.fighters) {
     if (a.hp <= 0) continue;
-    const m = currentMove(a);
+    const m = currentMove(s, a);
     if (!m || !isActiveFrame(a, m)) continue;
     for (const t of s.fighters) {
-      if (t.team === a.team || t.id === a.id) continue;
+      if (!canHit(s, a, t)) continue;
       if (a.hitIds.includes(t.id) || !isHittable(t)) continue;
       if (!meleeOverlaps(a, m, t)) continue;
       a.hitIds.push(t.id);
       const special = a.action === 'rise';
-      applyHit(s, t, { damage: m.damage, knock: m.knock, stun: m.stun, push: m.push, strong: m.strong, facing: a.facing, special }, a);
+      const hit = { damage: m.damage, knock: m.knock, stun: m.stun, push: m.push, strong: m.strong, facing: a.facing, special, unblockable: m.unblockable };
+      applyHit(s, t, hit, a);
     }
   }
 }
@@ -215,17 +239,23 @@ export function updateProjectiles(s: GameState): void {
       removed.add(p.id);
       continue;
     }
-    const target = s.fighters.find((t) => t.team !== p.team && isHittable(t) && projectileHits(p.x, p.z, p.y, t));
+    if (p.arm > 0) {
+      p.arm -= 1;
+      continue;
+    }
+    const owner = { id: p.owner, team: p.team };
+    const target = s.fighters.find((t) => canHit(s, owner, t) && isHittable(t) && projectileHits(p.x, p.z, p.y, t));
     if (target) {
-      const facing: Facing = p.vx >= 0 ? 1 : -1;
+      const facing: Facing = p.vx > 0 || (p.vx === 0 && target.x >= p.x) ? 1 : -1;
       applyHit(s, target, { damage: p.damage, knock: 'down', stun: 0, push: 2, strong: true, facing, special: true });
       removed.add(p.id);
     }
   }
-  // opposing projectiles that meet cancel each other out
+  // projectiles from fighters who can hurt each other cancel out when they meet
   for (const a of s.projectiles) {
     for (const b of s.projectiles) {
-      if (a.id >= b.id || a.team === b.team || removed.has(a.id) || removed.has(b.id)) continue;
+      if (a.id >= b.id || a.owner === b.owner || removed.has(a.id) || removed.has(b.id)) continue;
+      if (a.team === b.team && !s.friendlyFire) continue;
       if (Math.abs(a.x - b.x) <= 10 && Math.abs(a.z - b.z) <= HIT_DEPTH) {
         removed.add(a.id);
         removed.add(b.id);

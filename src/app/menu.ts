@@ -1,4 +1,6 @@
-import { CHARACTERS, CHAR_IDS, type AiLevel, type CharId } from '../logic';
+import { CHARACTERS, CHAR_IDS, SPECIAL_IDS, type AiLevel, type CharId, type SpecialId } from '../logic';
+
+const SPECIAL_KEY_LABEL: Readonly<Record<SpecialId, string>> = { forward: '前', up: '上', down: '下' };
 import type { Mode, P2Slot } from './roster';
 import { isShakeReduced, setShakeReduced } from './settings';
 
@@ -90,10 +92,7 @@ export class Menu {
 /** Input text for a character's two specials, shared by the menu hint and the move list. */
 export function specialInputs(id: CharId): readonly (readonly [string, string])[] {
   const c = CHARACTERS[id];
-  return [
-    [c.wave.label, `防 → 前 → 攻（MP ${c.wave.cost}）`],
-    [c.rise.label, `防 → 上 → 攻（MP ${c.rise.cost}）`],
-  ];
+  return SPECIAL_IDS.map((sid) => [c.specials[sid].label, `防 → ${SPECIAL_KEY_LABEL[sid]} → 攻（MP ${c.specials[sid].cost}）`] as const);
 }
 
 /** Shows the picked character's specials under the character picker. */

@@ -20,8 +20,10 @@ export const NO_INPUT: InputState = Object.freeze({
   defend: false,
 });
 
-export type CharId = 'bram' | 'suzu';
-export type Team = 0 | 1;
+export type CharId = 'bram' | 'suzu' | 'eko' | 'gunda' | 'tink' | 'pell';
+/** Survival gives every fighter its own team, so up to four teams. */
+export type Team = 0 | 1 | 2 | 3;
+export type StageId = 'pier' | 'cliff' | 'foundry';
 export type Control = 'human' | 'ai';
 export type AiLevel = 'easy' | 'normal' | 'hard';
 export type Facing = 1 | -1;
@@ -44,9 +46,11 @@ export type Action =
   | 'rise'
   | 'pickup'
   | 'throw'
+  | 'swing'
   | 'ko';
 
-export type SpecialId = 'wave' | 'rise';
+/** Specials are keyed by the direction pressed between defend and attack. */
+export type SpecialId = 'forward' | 'up' | 'down';
 
 export interface KeyPress {
   readonly key: InputKey;
@@ -86,12 +90,14 @@ export interface Fighter {
   prev: InputState;
   presses: KeyPress[];
   holding: number | null;
+  /** Special in progress while the action is `cast` or `rise`. */
+  special: SpecialId | null;
   hitIds: number[];
   aiLevel: AiLevel;
   ai: AiMemory;
 }
 
-export type ItemKind = 'rock' | 'crate';
+export type ItemKind = 'rock' | 'crate' | 'stick' | 'knife' | 'bun';
 
 export interface Item {
   id: number;
@@ -104,9 +110,11 @@ export interface Item {
   state: 'ground' | 'held' | 'flying';
   owner: number | null;
   team: Team | null;
+  /** Swings left on a weapon; 0 for other items. */
+  uses: number;
 }
 
-export type ProjectileKind = 'shock' | 'disc';
+export type ProjectileKind = 'shock' | 'disc' | 'arrow' | 'orb' | 'mouse' | 'mine' | 'petal';
 
 export interface Projectile {
   id: number;
@@ -119,6 +127,8 @@ export interface Projectile {
   vx: number;
   ttl: number;
   damage: number;
+  /** Ticks before the projectile can hit (traps arm after a delay). */
+  arm: number;
 }
 
 export type GameEvent =
@@ -144,6 +154,11 @@ export type GameEvent =
   | { type: 'projectile'; id: number; kind: ProjectileKind }
   | { type: 'projectileEnd'; id: number; x: number; z: number; y: number }
   | { type: 'itemSpawn'; id: number }
+  | { type: 'heal'; x: number; z: number; y: number; amount: number; target: number }
+  | { type: 'swing'; x: number; z: number; y: number; fighter: number }
+  | { type: 'hazard'; x: number; z: number; y: number; target: number }
+  | { type: 'ringout'; x: number; z: number; target: number }
+  | { type: 'weaponBreak'; x: number; z: number; y: number; target: number }
   | { type: 'over'; winner: Team | -1 };
 
 export interface FighterSetup {
@@ -158,10 +173,16 @@ export interface FighterSetup {
 export interface GameSetup {
   readonly seed: number;
   readonly fighters: readonly FighterSetup[];
+  /** `pier` when omitted. */
+  readonly stage?: StageId;
+  /** Teammates can hit each other. Off when omitted. */
+  readonly friendlyFire?: boolean;
 }
 
 export interface GameState {
   tick: number;
+  stage: StageId;
+  friendlyFire: boolean;
   rng: number;
   phase: 'fight' | 'over';
   winner: Team | -1 | null;

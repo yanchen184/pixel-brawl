@@ -16,13 +16,13 @@ export function recordPresses(history: readonly KeyPress[], keys: readonly Input
 
 export interface SpecialMatch {
   readonly special: SpecialId;
-  /** Facing the wave is thrown toward (only for 'wave'). */
+  /** Facing the special is aimed toward: the pressed side for 'forward', unchanged otherwise. */
   readonly facing: Facing;
 }
 
 /**
  * Recognises defend → direction → attack. `history` must already contain the attack press of this tick.
- * Forward (left/right) gives a wave, up gives a rising attack. Presses of other keys in between break it.
+ * Left/right gives the forward special, up and down give their own. Presses of other keys in between break it.
  */
 export function detectSpecial(history: readonly KeyPress[], tick: number, facing: Facing): SpecialMatch | null {
   const n = history.length;
@@ -34,9 +34,10 @@ export function detectSpecial(history: readonly KeyPress[], tick: number, facing
   if (def.key !== 'defend') return null;
   if (tick - def.tick > SEQUENCE_WINDOW) return null;
   if (dir.tick < def.tick) return null;
-  if (dir.key === 'up') return { special: 'rise', facing };
-  if (dir.key === 'right') return { special: 'wave', facing: 1 };
-  if (dir.key === 'left') return { special: 'wave', facing: -1 };
+  if (dir.key === 'up') return { special: 'up', facing };
+  if (dir.key === 'down') return { special: 'down', facing };
+  if (dir.key === 'right') return { special: 'forward', facing: 1 };
+  if (dir.key === 'left') return { special: 'forward', facing: -1 };
   return null;
 }
 

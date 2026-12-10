@@ -1,7 +1,7 @@
 import type { Team } from '../logic';
 import type { MatchConfig, RosterEntry } from './roster';
 
-export const TEAM_NAMES = ['黃隊', '藍隊'] as const;
+export const TEAM_NAMES = ['黃隊', '藍隊', '紅隊', '綠隊'] as const;
 
 export interface ResultText {
   readonly title: string;

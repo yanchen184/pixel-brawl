@@ -1,5 +1,5 @@
 import { EffectLayer, type EffectName } from '../effects';
-import type { Fighter, GameEvent, GameState, Item, Projectile } from '../logic';
+import type { Fighter, GameEvent, GameState, Item, Projectile, Team } from '../logic';
 import { frameFor } from './anim';
 import { easeCamera, frameFighters, type CameraView } from './camera';
 import { drawPixelText } from './pixelText';
@@ -13,7 +13,7 @@ export interface FighterTag {
   readonly sheetKey: string;
 }
 
-const TEAM_COLORS = ['#ffd166', '#5ec8ff'] as const;
+const TEAM_COLORS = ['#ffd166', '#5ec8ff', '#ff6b6b', '#7ee081'] as const;
 const SHAKE_DECAY = 0.85;
 /** Shake strength, in screen pixels, per event. Light hits do not shake. */
 const SHAKE = { strong: 4, item: 3, land: 3, special: 6, ko: 8 } as const;
@@ -235,7 +235,7 @@ export class Renderer {
     return c;
   }
 
-  private drawLabel(text: string, x: number, y: number, team: 0 | 1): void {
+  private drawLabel(text: string, x: number, y: number, team: Team): void {
     drawPixelText(this.ctx, text, x, y, TEAM_COLORS[team]);
   }
 

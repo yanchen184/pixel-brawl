@@ -4,6 +4,9 @@ import { duel, idle, patch, place, play, press } from './helpers';
 
 const mash = Array.from({ length: 60 }, (_, i) => (i % 6 === 0 && i < 36 ? press({ attack: true }) : NO_INPUT));
 
+const bramWave = CHARACTERS.bram.specials.forward;
+if (bramWave.kind !== 'projectile') throw new Error('bram forward special is a projectile');
+
 function teamGame(): GameState {
   return createGame({
     seed: 3,
@@ -30,12 +33,12 @@ describe('no friendly fire', () => {
     s = play(s, 0, [press({ defend: true }), NO_INPUT, press({ right: true }), NO_INPUT, press({ attack: true })]);
     s = idle(s, 90);
     expect(s.fighters[1].hp).toBe(CHARACTERS.suzu.maxHp);
-    expect(s.fighters[2].hp).toBe(CHARACTERS.suzu.maxHp - CHARACTERS.bram.wave.damage);
+    expect(s.fighters[2].hp).toBe(CHARACTERS.suzu.maxHp - bramWave.projectile.damage);
   });
 
   it('a thrown item never hurts a teammate', () => {
     let s = place(place(teamGame(), 0, 300, 30, 1), 1, 330, 30, -1);
-    s = { ...s, items: [{ id: 99, kind: 'crate', x: 300, z: 30, y: 0, vx: 0, vy: 0, state: 'ground', owner: null, team: null }] };
+    s = { ...s, items: [{ id: 99, kind: 'crate', x: 300, z: 30, y: 0, vx: 0, vy: 0, state: 'ground', owner: null, team: null, uses: 0 }] };
     s = play(s, 0, [press({ attack: true }), ...Array<InputState>(12).fill(NO_INPUT), press({ attack: true }), ...Array<InputState>(40).fill(NO_INPUT)]);
     expect(s.fighters[1].hp).toBe(CHARACTERS.suzu.maxHp);
   });
@@ -44,7 +47,7 @@ describe('no friendly fire', () => {
 describe('items', () => {
   it('a picked-up item can be thrown at an enemy', () => {
     let s = place(place(duel(), 0, 300, 30, 1), 1, 380, 30, -1);
-    s = { ...s, items: [{ id: 99, kind: 'rock', x: 302, z: 30, y: 0, vx: 0, vy: 0, state: 'ground', owner: null, team: null }] };
+    s = { ...s, items: [{ id: 99, kind: 'rock', x: 302, z: 30, y: 0, vx: 0, vy: 0, state: 'ground', owner: null, team: null, uses: 0 }] };
     s = play(s, 0, [press({ attack: true }), ...Array<InputState>(12).fill(NO_INPUT)]);
     expect(s.fighters[0].holding).toBe(99);
     s = play(s, 0, [press({ attack: true }), ...Array<InputState>(40).fill(NO_INPUT)]);
