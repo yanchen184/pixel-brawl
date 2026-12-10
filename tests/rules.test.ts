@@ -7,9 +7,10 @@ const mash = Array.from({ length: 60 }, (_, i) => (i % 6 === 0 && i < 36 ? press
 const bramWave = CHARACTERS.bram.specials.forward;
 if (bramWave.kind !== 'projectile') throw new Error('bram forward special is a projectile');
 
-function teamGame(): GameState {
+function teamGame(friendlyFire = false): GameState {
   return createGame({
     seed: 3,
+    friendlyFire,
     fighters: [
       { charId: 'bram', team: 0, control: 'human' },
       { charId: 'suzu', team: 0, control: 'human' },
@@ -24,6 +25,12 @@ describe('no friendly fire', () => {
     const s0 = place(place(teamGame(), 0, 400, 30, 1), 1, 418, 30, -1);
     const s = play(s0, 0, mash);
     expect(s.fighters[1].hp).toBe(CHARACTERS.suzu.maxHp);
+  });
+
+  it('with friendly fire on, the same combo hurts the teammate', () => {
+    const s0 = place(place(teamGame(true), 0, 400, 30, 1), 1, 418, 30, -1);
+    const s = play(s0, 0, mash);
+    expect(s.fighters[1].hp).toBeLessThan(CHARACTERS.suzu.maxHp);
   });
 
   it('a wave passes through a teammate and hits the enemy behind', () => {

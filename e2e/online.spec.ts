@@ -91,3 +91,50 @@ test('two signed-in players play a 2v2 with two AI, survive a disconnect and rea
     await guest.close();
   }
 });
+
+test('the host picks survival on the foundry; the guest sees the rules and both play it out', async ({ browser }, testInfo) => {
+  test.setTimeout(300_000);
+  const shot = (p: Page, name: string) => p.screenshot({ path: `docs/screenshots/content/${testInfo.project.name}-online-${name}.png` });
+  const host = await signedIn(browser, testInfo, 'e2e-host2', '房主阿明');
+  const guest = await signedIn(browser, testInfo, 'e2e-guest2', '訪客小美');
+  try {
+    await host.page.goto('/?test=1&online=1');
+    await host.page.getByTestId('create-room').click();
+    await expect(host.page.getByTestId('room-code')).toHaveText(/^[0-9A-Z]{10}$/);
+    const code = (await info(host.page))?.code;
+    await guest.page.goto(`/?test=1&room=${code}`);
+    await expect(guest.page.getByTestId('room-code')).toHaveText(code!);
+
+    await host.page.getByTestId('room-mode-2v2').click();
+    await host.page.getByTestId('room-ff-on').click();
+    await expect(guest.page.getByTestId('room-ff-on')).toBeChecked();
+    await host.page.getByTestId('room-mode-survival').click();
+    await expect(guest.page.locator('#room-ff-field')).toBeHidden();
+    await host.page.getByTestId('room-stage-foundry').click();
+    await expect(guest.page.getByTestId('room-stage-foundry')).toBeChecked();
+    await expect(guest.page.getByTestId('room-stage-cliff')).toBeDisabled();
+    await guest.page.getByTestId('room-char-tink').click();
+    await host.page.getByTestId('room-char-pell').click();
+    await expect(host.page.locator('#room-teams .room-team')).toHaveCount(4);
+    await expect(host.page.locator('#room-teams')).toContainText('訪客小美');
+    await shot(host.page, 'room');
+
+    await host.page.getByTestId('room-start').click();
+    for (const p of [host.page, guest.page]) {
+      await expect.poll(() => screen(p), { timeout: 15_000 }).toBe('online-play');
+      await expect.poll(async () => (await info(p))?.stage).toBe('foundry');
+      expect(await info(p)).toMatchObject({ mode: 'survival', friendlyFire: false });
+      await expect(p.getByTestId('hud-3')).toBeVisible();
+    }
+    await guest.page.waitForTimeout(2000);
+    await shot(guest.page, 'play');
+    for (const p of [host.page, guest.page]) {
+      await expect(p.getByTestId('online-result')).toBeVisible({ timeout: 240_000 });
+    }
+    await shot(host.page, 'result');
+    expect([...host.errors, ...guest.errors]).toEqual([]);
+  } finally {
+    await host.close();
+    await guest.close();
+  }
+});

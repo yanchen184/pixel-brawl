@@ -18,6 +18,10 @@ describe('special input recognition', () => {
     expect(detectSpecial([kp('defend', 1), kp('up', 2), kp('attack', 3)], 3, 1)?.special).toBe('up');
   });
 
+  it('defend → down → attack is the down special', () => {
+    expect(detectSpecial([kp('defend', 1), kp('down', 2), kp('attack', 3)], 3, -1)).toEqual({ special: 'down', facing: -1 });
+  });
+
   it('rejects a sequence that is too slow, out of order or broken by another key', () => {
     expect(detectSpecial([kp('defend', 0), kp('right', 20), kp('attack', 40)], 40, 1)).toBeNull();
     expect(detectSpecial([kp('right', 0), kp('defend', 1), kp('attack', 2)], 2, 1)).toBeNull();

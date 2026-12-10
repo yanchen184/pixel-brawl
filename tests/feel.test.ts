@@ -203,6 +203,21 @@ describe('touch 必 button input', () => {
   it('defend + up + attack pressed on one tick gives the rising attack', () => {
     expect(casts(far(), [press({ defend: true, up: true, attack: true }), NO_INPUT, NO_INPUT])).toEqual(['up']);
   });
+
+  it('defend + down + attack pressed on one tick gives the down special', () => {
+    expect(casts(far(), [press({ defend: true, down: true, attack: true }), NO_INPUT, NO_INPUT])).toEqual(['down']);
+  });
+
+  it('the stick picks the direction: sideways first, then down, otherwise up', async () => {
+    const { specialDir } = await import('../src/app/touch');
+    expect([{ x: -1, y: 1 }, { x: 0.9, y: 0 }, { x: 0.1, y: 0.8 }, { x: 0, y: 0 }, { x: 0, y: -0.9 }].map(specialDir)).toEqual([
+      'left',
+      'right',
+      'down',
+      'up',
+      'up',
+    ]);
+  });
 });
 
 describe('difficulty selector', () => {

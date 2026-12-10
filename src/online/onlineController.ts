@@ -27,6 +27,10 @@ export interface OnlineTestInfo {
   readonly status: NetStatus | null;
   readonly fighterId: number | null;
   readonly players: number;
+  readonly mode: RoomView['mode'] | null;
+  /** Stage of the match being played (resolved when the room chose random). */
+  readonly stage: GameState['stage'] | null;
+  readonly friendlyFire: boolean | null;
 }
 
 const $ = <T extends HTMLElement>(sel: string): T => {
@@ -260,6 +264,9 @@ export class OnlineController {
       status: this.status,
       fighterId: this.match?.fighterId ?? null,
       players: this.room?.players.length ?? 0,
+      mode: this.room?.mode ?? null,
+      stage: this.match?.current?.stage ?? null,
+      friendlyFire: this.match?.current?.friendlyFire ?? null,
     };
   }
 

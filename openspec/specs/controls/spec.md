@@ -20,11 +20,15 @@ P1 SHALL 用 W A S D 移動、J 攻擊、K 跳、L 防禦；P2 SHALL 用方向�
 - **THEN** 角色以跑速前進
 
 ### Requirement: Special input recognition
-防→方向→攻 的序列 SHALL 在 26 tick 內完成（`src/logic/constants.ts:17`、`src/logic/input.ts:27`）。方向為左或右時 SHALL 發動朝該方向的氣功波；方向為上時 SHALL 發動上升攻擊。太慢、順序錯或中間插入其他鍵 MUST NOT 被辨識。
+防→方向→攻 的序列 SHALL 在 26 tick 內完成（`src/logic/constants.ts:17`、`src/logic/input.ts:27`）。方向為左或右時 SHALL 發動朝該方向的前招；方向為上時 SHALL 發動上招；方向為下時 SHALL 發動下招。三招的內容由角色決定（`src/logic/data/characters.ts`）。太慢、順序錯或中間插入其他鍵 MUST NOT 被辨識。
 
 #### Scenario: Wave toward the pressed side
 - **WHEN** 依序按防、左、攻
-- **THEN** 辨識為朝左的氣功波（`tests/special.test.ts:12`）
+- **THEN** 辨識為朝左的前招（`tests/special.test.ts:12`）
+
+#### Scenario: Down special
+- **WHEN** 依序按防、下、攻
+- **THEN** 辨識為下招，面向不變（`tests/special.test.ts:21`）
 
 #### Scenario: Broken sequence is rejected
 - **WHEN** 序列超過 26 tick 或順序錯誤
