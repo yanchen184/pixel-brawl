@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1a1220" />
+    <meta name="description" content="像素格鬥：原創 2.5D 像素清版格鬥，1v1 與 2v2，鍵盤與觸控都能玩。" />
+    <title>像素格鬥</title>
+  </head>
+  <body>
+    <main id="app">
+      <div id="stage-wrap">
+        <canvas id="screen" width="480" height="270" aria-label="遊戲畫面"></canvas>
+        <div id="hud" aria-live="off"></div>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="暫停與說明" data-testid="pause">II</button>
+      </div>
+
+      <div id="touch" aria-hidden="true">
+        <div id="stick" class="stick"><div id="knob" class="knob"></div></div>
+        <div class="pad">
+          <button type="button" class="pad-btn" data-key="defend">防</button>
+          <button type="button" class="pad-btn" data-key="jump">跳</button>
+          <button type="button" class="pad-btn pad-attack" data-key="attack">攻</button>
+        </div>
+      </div>
+
+      <section id="menu" class="overlay" data-testid="menu">
+        <div class="panel">
+          <h1>像素格鬥</h1>
+          <p class="sub">黃昏碼頭的 2.5D 像素亂鬥</p>
+          <div class="field">
+            <span class="label">模式</span>
+            <div class="seg" role="radiogroup" aria-label="模式">
+              <button type="button" role="radio" data-mode="1v1" data-testid="mode-1v1" aria-checked="true">1 對 1</button>
+              <button type="button" role="radio" data-mode="2v2" data-testid="mode-2v2" aria-checked="false">2 對 2</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">P1 角色</span>
+            <div class="seg" role="radiogroup" aria-label="P1 角色" data-pick="p1"></div>
+          </div>
+          <div class="field">
+            <span class="label">P2（同一台鍵盤）</span>
+            <div class="seg" role="radiogroup" aria-label="P2" data-testid="p2-slot">
+              <button type="button" role="radio" data-p2="off" aria-checked="true">不參加</button>
+              <button type="button" role="radio" data-p2="opponent" aria-checked="false">對手</button>
+              <button type="button" role="radio" data-p2="teammate" aria-checked="false">隊友</button>
+            </div>
+          </div>
+          <div class="field" id="p2-char-field" hidden>
+            <span class="label">P2 角色</span>
+            <div class="seg" role="radiogroup" aria-label="P2 角色" data-pick="p2"></div>
+          </div>
+          <p class="note">空位由電腦補上，同隊不會互相傷害。</p>
+          <div class="actions">
+            <button type="button" class="btn primary" id="btn-start" data-testid="start">開打</button>
+            <button type="button" class="btn" id="btn-help" data-testid="help">操作與招式</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="help" class="overlay" hidden data-testid="help-panel">
+        <div class="panel wide">
+          <h2>操作與招式</h2>
+          <div class="help-grid">
+            <div class="help-block only-keys">
+              <h3>鍵盤</h3>
+              <table>
+                <thead><tr><th></th><th>P1</th><th>P2</th></tr></thead>
+                <tbody>
+                  <tr><td>移動</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>方向鍵</td></tr>
+                  <tr><td>攻擊</td><td><kbd>J</kbd></td><td><kbd>1</kbd></td></tr>
+                  <tr><td>跳</td><td><kbd>K</kbd></td><td><kbd>2</kbd></td></tr>
+                  <tr><td>防禦</td><td><kbd>L</kbd></td><td><kbd>3</kbd></td></tr>
+                  <tr><td>暫停</td><td colspan="2"><kbd>Esc</kbd></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="help-block only-touch">
+              <h3>觸控</h3>
+              <ul>
+                <li>左下搖桿：移動，往左右快推兩下是跑步</li>
+                <li>右下按鈕：<b>攻</b> 攻擊、<b>跳</b> 跳、<b>防</b> 防禦</li>
+                <li>招式輸入：先點 <b>防</b>，再推搖桿，最後點 <b>攻</b></li>
+                <li>請把手機轉成橫向</li>
+              </ul>
+            </div>
+            <div class="help-block">
+              <h3>招式</h3>
+              <ul id="move-list"></ul>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn primary" id="btn-help-close" data-testid="help-close">回去</button>
+            <button type="button" class="btn" id="btn-quit" hidden>回主選單</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="result" class="overlay" hidden data-testid="result">
+        <div class="panel">
+          <h2 id="result-title">勝利</h2>
+          <p id="result-sub" class="sub"></p>
+          <div class="actions">
+            <button type="button" class="btn primary" id="btn-rematch" data-testid="rematch">再來一局</button>
+            <button type="button" class="btn" id="btn-menu" data-testid="back-menu">回主選單</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="rotate" class="overlay">
+        <div class="panel"><p>把手機轉成橫向來玩</p></div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
