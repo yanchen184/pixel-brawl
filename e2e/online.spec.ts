@@ -33,6 +33,7 @@ test('online needs a lobby login and single-player does not', async ({ page }, t
 });
 
 test('two signed-in players play a 2v2 with two AI, survive a disconnect and reach the result', async ({ browser }, testInfo) => {
+  test.setTimeout(300_000);
   const shot = (p: Page, name: string) => p.screenshot({ path: `${SHOTS}/${testInfo.project.name}-${name}.png` });
   const host = await signedIn(browser, testInfo, 'e2e-host', '房主阿明');
   const guest = await signedIn(browser, testInfo, 'e2e-guest', '訪客小美');
@@ -73,7 +74,7 @@ test('two signed-in players play a 2v2 with two AI, survive a disconnect and rea
     expect(after?.phase).toMatch(/^(playing|result)$/);
 
     for (const p of [host.page, guest.page]) {
-      await expect(p.getByTestId('online-result')).toBeVisible({ timeout: 120_000 });
+      await expect(p.getByTestId('online-result')).toBeVisible({ timeout: 200_000 });
     }
     await expect(host.page.getByTestId('online-rematch')).toBeVisible();
     await expect(guest.page.getByTestId('online-rematch')).toBeHidden();

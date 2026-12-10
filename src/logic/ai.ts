@@ -1,14 +1,39 @@
 import { CHARACTERS } from './characters';
 import type { StepRng } from './rng';
-import { NO_INPUT, type Action, type Fighter, type GameState, type InputState } from './types';
+import { NO_INPUT, type Action, type AiLevel, type Fighter, type GameState, type InputState } from './types';
 
 const FREE_ACTIONS: ReadonlySet<Action> = new Set<Action>(['idle', 'walk', 'run', 'guard']);
 const DISABLED_ACTIONS: ReadonlySet<Action> = new Set<Action>(['hurt', 'guardStun', 'fall', 'down', 'getup', 'ko']);
 const ATTACK_RANGE_X = 28;
 const ALIGN_Z = 6;
 const LOW_HP_RATIO = 0.3;
+/** Retreating only makes sense while the enemy is close enough to press; farther away it just stalls the match. */
+const RETREAT_RANGE_X = 120;
 
 type Dir = -1 | 1;
+
+/** Per-difficulty tuning. Probabilities are per plan, except `react` which is per enemy attack start. */
+interface AiProfile {
+  /** Chance to guard when an adjacent enemy starts an attack. */
+  readonly react: number;
+  /** Chance to guard instead of attacking at close range. */
+  readonly guard: number;
+  /** Chance to step back out of range at close range. */
+  readonly backoff: number;
+  /** Chance to wait (spacing) at mid range instead of closing in. */
+  readonly wait: number;
+  /** Maximum hits per combo plan. */
+  readonly combo: number;
+}
+
+export const AI_PROFILES: Readonly<Record<AiLevel, AiProfile>> = {
+  easy: { react: 0.15, guard: 0.12, backoff: 0.2, wait: 0.35, combo: 2 },
+  normal: { react: 0.4, guard: 0.18, backoff: 0.22, wait: 0.3, combo: 3 },
+  hard: { react: 0.65, guard: 0.2, backoff: 0.18, wait: 0.2, combo: 3 },
+};
+const ENEMY_ATTACKS: ReadonlySet<Action> = new Set<Action>(['attack', 'airAttack', 'dash', 'rise', 'cast']);
+const REACT_RANGE_X = 44;
+const OVERLAP_X = 6;
 
 const press = (keys: Partial<InputState>): InputState => ({ ...NO_INPUT, ...keys });
 const hold = (input: InputState, ticks: number): InputState[] => Array.from({ length: ticks }, () => input);
@@ -22,6 +47,12 @@ function steer(f: Fighter, x: number, z: number, deadX: number): Partial<InputSt
   if (z - f.z > 2) keys.down = true;
   else if (f.z - z > 2) keys.up = true;
   return keys;
+}
+
+/** Direction to `t`; when the two overlap, keeps the current facing so the AI does not spin in place. */
+function towardOf(f: Fighter, t: Fighter): Dir {
+  if (Math.abs(t.x - f.x) < OVERLAP_X) return f.facing;
+  return t.x >= f.x ? 1 : -1;
 }
 
 function nearestEnemy(s: GameState, f: Fighter): Fighter | null {
@@ -42,8 +73,8 @@ function specialPlan(dir: Partial<InputState>): InputState[] {
   return [press({ defend: true }), NO_INPUT, press(dir), NO_INPUT, press({ attack: true }), NO_INPUT];
 }
 
-function comboPlan(rng: StepRng): InputState[] {
-  const hits = rng.int(1, 3);
+function comboPlan(rng: StepRng, maxHits: number): InputState[] {
+  const hits = rng.int(1, maxHits);
   const plan: InputState[] = [];
   for (let i = 0; i < hits; i += 1) plan.push(press({ attack: true }), ...hold(NO_INPUT, 5));
   return plan;
@@ -74,14 +105,17 @@ function itemPlan(s: GameState, f: Fighter, t: Fighter, rng: StepRng): InputStat
 }
 
 function closePlan(f: Fighter, t: Fighter, rng: StepRng): InputState[] {
-  const toward: Dir = t.x >= f.x ? 1 : -1;
+  const toward = towardOf(f, t);
   const c = CHARACTERS[f.charId];
+  const p = AI_PROFILES[f.aiLevel];
   if (f.facing !== toward) return [press(dirKey(toward)), NO_INPUT];
   const roll = rng.next();
-  if (roll < 0.14) return hold(press({ defend: true }), rng.int(10, 20));
-  if (roll < 0.24 && f.mp >= c.rise.cost) return specialPlan({ up: true });
-  if (roll < 0.32) return hold(press({ ...dirKey(toward === 1 ? -1 : 1), down: rng.chance(0.5) }), rng.int(8, 14));
-  return comboPlan(rng);
+  if (roll < p.guard) return hold(press({ defend: true }), rng.int(12, 24));
+  if (roll < p.guard + 0.08 && f.mp >= c.rise.cost) return specialPlan({ up: true });
+  if (roll < p.guard + 0.08 + p.backoff) {
+    return hold(press({ ...dirKey(toward === 1 ? -1 : 1), down: rng.chance(0.5) }), rng.int(14, 24));
+  }
+  return comboPlan(rng, p.combo);
 }
 
 function approachPlan(f: Fighter, t: Fighter, rng: StepRng): InputState[] {
@@ -93,6 +127,9 @@ function approachPlan(f: Fighter, t: Fighter, rng: StepRng): InputState[] {
   if (aligned && Math.abs(dx) > 70 && Math.abs(dx) < 160 && rng.chance(0.15)) {
     return [press(dirKey(toward)), NO_INPUT, ...hold(press(dirKey(toward)), 14), press({ ...dirKey(toward), attack: true }), NO_INPUT];
   }
+  if (Math.abs(dx) < 90 && rng.chance(AI_PROFILES[f.aiLevel].wait)) {
+    return hold(press(steer(f, f.x, t.z, 999)), rng.int(14, 30));
+  }
   const targetX = t.x - toward * (ATTACK_RANGE_X - 8);
   return hold(press(steer(f, targetX, t.z, 3)), rng.int(6, 12));
 }
@@ -101,12 +138,28 @@ function planFor(s: GameState, f: Fighter, rng: StepRng): InputState[] {
   const t = nearestEnemy(s, f);
   if (!t) return [NO_INPUT];
   const c = CHARACTERS[f.charId];
-  const outmatched = f.hp < c.maxHp * LOW_HP_RATIO && t.hp > f.hp * 1.5;
+  const outmatched =
+    f.hp < c.maxHp * LOW_HP_RATIO && t.hp > f.hp * 1.5 && Math.abs(t.x - f.x) < RETREAT_RANGE_X;
   if (outmatched && rng.chance(0.4)) return retreatPlan(f, t, rng);
   const fromItem = itemPlan(s, f, t, rng);
   if (fromItem) return fromItem;
   const close = Math.abs(t.x - f.x) <= ATTACK_RANGE_X && Math.abs(t.z - f.z) <= ALIGN_Z;
   return close ? closePlan(f, t, rng) : approachPlan(f, t, rng);
+}
+
+/** True on the tick an adjacent enemy starts an attack `f` could still guard. */
+function reactThreat(s: GameState, f: Fighter): boolean {
+  if (!FREE_ACTIONS.has(f.action) || f.action === 'guard') return false;
+  return s.fighters.some(
+    (t) =>
+      t.team !== f.team &&
+      t.hp > 0 &&
+      ENEMY_ATTACKS.has(t.action) &&
+      t.actionTick === 1 &&
+      t.freeze === 0 &&
+      Math.abs(t.x - f.x) <= REACT_RANGE_X &&
+      Math.abs(t.z - f.z) <= ALIGN_Z,
+  );
 }
 
 /**
@@ -118,6 +171,10 @@ export function decideAi(s: GameState, f: Fighter, rng: StepRng): InputState {
   if (DISABLED_ACTIONS.has(f.action)) {
     mem.plan = [];
     return NO_INPUT;
+  }
+  const threat = reactThreat(s, f);
+  if (threat && rng.chance(AI_PROFILES[f.aiLevel].react)) {
+    mem.plan = hold(press({ defend: true }), 16);
   }
   if (mem.plan.length === 0) {
     if (!FREE_ACTIONS.has(f.action) && f.action !== 'attack') return NO_INPUT;

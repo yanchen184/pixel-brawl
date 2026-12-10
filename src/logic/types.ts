@@ -23,6 +23,7 @@ export const NO_INPUT: InputState = Object.freeze({
 export type CharId = 'bram' | 'suzu';
 export type Team = 0 | 1;
 export type Control = 'human' | 'ai';
+export type AiLevel = 'easy' | 'normal' | 'hard';
 export type Facing = 1 | -1;
 
 export type Action =
@@ -78,12 +79,15 @@ export interface Fighter {
   comboQueued: boolean;
   stun: number;
   invuln: number;
+  /** Hit-stop ticks left: the fighter holds still (inputs are still recorded). */
+  freeze: number;
   running: boolean;
   lastTap: { dir: Facing; tick: number } | null;
   prev: InputState;
   presses: KeyPress[];
   holding: number | null;
   hitIds: number[];
+  aiLevel: AiLevel;
   ai: AiMemory;
 }
 
@@ -118,7 +122,19 @@ export interface Projectile {
 }
 
 export type GameEvent =
-  | { type: 'hit'; x: number; z: number; y: number; strong: boolean; facing: Facing; target: number }
+  | {
+      type: 'hit';
+      x: number;
+      z: number;
+      y: number;
+      strong: boolean;
+      special: boolean;
+      damage: number;
+      /** Ticks of hit-stop this hit caused. */
+      stop: number;
+      facing: Facing;
+      target: number;
+    }
   | { type: 'guard'; x: number; z: number; y: number; facing: Facing; target: number }
   | { type: 'itemHit'; x: number; z: number; y: number; target: number }
   | { type: 'land'; x: number; z: number; target: number }
@@ -135,6 +151,8 @@ export interface FighterSetup {
   readonly team: Team;
   readonly control: Control;
   readonly name?: string;
+  /** AI difficulty, `normal` when omitted. */
+  readonly level?: AiLevel;
 }
 
 export interface GameSetup {

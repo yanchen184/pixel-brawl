@@ -29,12 +29,14 @@ function createFighter(setup: FighterSetup, id: number, slot: number, teamSize: 
     comboQueued: false,
     stun: 0,
     invuln: 0,
+    freeze: 0,
     running: false,
     lastTap: null,
     prev: NO_INPUT,
     presses: [],
     holding: null,
     hitIds: [],
+    aiLevel: setup.level ?? 'normal',
     ai: { plan: [] },
   };
 }

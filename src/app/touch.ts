@@ -2,6 +2,15 @@ import { NO_INPUT, type InputKey, type InputState } from '../logic';
 
 /** Stick travel, as a fraction of its radius, needed before a direction counts as pressed. */
 const DIR_THRESHOLD = 0.4;
+/** 必 button: milliseconds with the special keys released, then held, so each one registers as a fresh press. */
+const SPECIAL_RELEASE_MS = 50;
+const SPECIAL_HOLD_MS = 120;
+const SPECIAL_KEYS: readonly InputKey[] = ['defend', 'up', 'down', 'left', 'right', 'attack'];
+
+interface SpecialMacro {
+  readonly dir: 'left' | 'right' | 'up';
+  readonly start: number;
+}
 
 /**
  * Virtual joystick plus 攻 / 跳 / 防 buttons for touch screens.
@@ -11,11 +20,13 @@ export class TouchControls {
   private stick = { x: 0, y: 0 };
   private stickPointer: number | null = null;
   private readonly buttons = new Map<InputKey, Set<number>>();
+  private macro: SpecialMacro | null = null;
 
   constructor(
     private readonly base: HTMLElement,
     private readonly knob: HTMLElement,
     buttonEls: readonly HTMLElement[],
+    private readonly now: () => number,
   ) {
     base.addEventListener('pointerdown', (e) => this.onStickDown(e));
     base.addEventListener('pointermove', (e) => this.onStickMove(e));
@@ -53,7 +64,28 @@ export class TouchControls {
     this.knob.style.transform = '';
   }
 
+  /**
+   * 必 plays defend → direction → attack for the player. Stick left/right throws the wave toward it;
+   * a neutral or upward stick gives the rising attack.
+   */
+  private bindSpecial(el: HTMLElement): void {
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const x = this.stick.x;
+      const dir = x < -DIR_THRESHOLD ? 'left' : x > DIR_THRESHOLD ? 'right' : 'up';
+      this.macro = { dir, start: this.now() };
+      el.classList.add('is-down');
+    });
+    const up = (): void => el.classList.remove('is-down');
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  }
+
   private bindButton(el: HTMLElement): void {
+    if (el.dataset.special) {
+      this.bindSpecial(el);
+      return;
+    }
     const key = el.dataset.key as InputKey | undefined;
     if (!key) return;
     const pointers = new Set<number>();
@@ -79,6 +111,23 @@ export class TouchControls {
     out.up = this.stick.y < -DIR_THRESHOLD;
     out.down = this.stick.y > DIR_THRESHOLD;
     for (const [key, pointers] of this.buttons) if (pointers.size > 0) out[key] = true;
+    return this.applyMacro(out);
+  }
+
+  private applyMacro(out: Record<InputKey, boolean>): InputState {
+    if (!this.macro) return out;
+    const elapsed = this.now() - this.macro.start;
+    if (elapsed >= SPECIAL_RELEASE_MS + SPECIAL_HOLD_MS) {
+      this.macro = null;
+      return out;
+    }
+    const held = elapsed >= SPECIAL_RELEASE_MS;
+    for (const k of SPECIAL_KEYS) out[k] = false;
+    if (held) {
+      out.defend = true;
+      out[this.macro.dir] = true;
+      out.attack = true;
+    }
     return out;
   }
 }

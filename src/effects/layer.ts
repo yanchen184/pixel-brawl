@@ -44,7 +44,10 @@ export class EffectLayer {
 
   spawn(name: EffectName, o: SpawnOptions): void {
     const def = EFFECTS[name];
-    if (def.heavy && this.reducedMotion()) return;
+    if (def.heavy && this.reducedMotion()) {
+      if (def.fallback) this.spawn(def.fallback, o);
+      return;
+    }
     const fx = createFx(def.mod, {
       ...def.options,
       ...(o.palette ? { palette: o.palette } : {}),
@@ -81,15 +84,23 @@ export class EffectLayer {
     this.live = this.live.filter((l) => !l.fx.done());
   }
 
-  /** Draws every live effect with the camera's top-left at (camX, camY). */
-  draw(ctx: CanvasRenderingContext2D, camX: number, camY: number): void {
+  /**
+   * Draws every live effect with the camera's top-left at world (camX, camY), scaled by `zoom`.
+   * (offX, offY) is an extra screen offset such as camera shake.
+   */
+  draw(ctx: CanvasRenderingContext2D, camX: number, camY: number, zoom = 1, offX = 0, offY = 0): void {
     if (this.live.length === 0) return;
     clearFrame(this.frame);
-    this.frame.ox = Math.round(camX);
-    this.frame.oy = Math.round(camY);
+    const ox = Math.floor(camX);
+    const oy = Math.floor(camY);
+    this.frame.ox = ox;
+    this.frame.oy = oy;
     for (const l of this.live) l.fx.draw(this.frame);
     composite(this.frame, this.image.data, null);
     this.bufferCtx.putImageData(this.image, 0, 0);
-    ctx.drawImage(this.buffer, 0, 0);
+    const { width: w, height: h } = this.buffer;
+    const dx = Math.round(offX - (camX - ox) * zoom);
+    const dy = Math.round(offY - (camY - oy) * zoom);
+    ctx.drawImage(this.buffer, 0, 0, w, h, dx, dy, Math.round(w * zoom), Math.round(h * zoom));
   }
 }

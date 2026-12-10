@@ -108,7 +108,10 @@ export class Stage {
     this.layers = [drawSky(0.25), drawHarbor(0.55), drawPier()];
   }
 
-  draw(ctx: CanvasRenderingContext2D, camX: number): void {
-    for (const l of this.layers) ctx.drawImage(l.canvas, -Math.round(camX * l.factor), 0);
+  /** Draws in world coordinates; a layer with factor f trails the camera by (1 − f) for parallax. */
+  draw(ctx: CanvasRenderingContext2D, camX: number, camY: number): void {
+    for (const l of this.layers) {
+      ctx.drawImage(l.canvas, Math.round(camX * (1 - l.factor)), Math.round(camY * (1 - l.factor)));
+    }
   }
 }

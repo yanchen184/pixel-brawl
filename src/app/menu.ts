@@ -1,11 +1,13 @@
-import { CHARACTERS, CHAR_IDS, type CharId } from '../logic';
+import { CHARACTERS, CHAR_IDS, type AiLevel, type CharId } from '../logic';
 import type { Mode, P2Slot } from './roster';
+import { isShakeReduced, setShakeReduced } from './settings';
 
 export interface MenuChoice {
   readonly mode: Mode;
   readonly p1Char: CharId;
   readonly p2Char: CharId;
   readonly p2: P2Slot;
+  readonly level: AiLevel;
 }
 
 const $ = <T extends HTMLElement>(root: ParentNode, sel: string): T => {
@@ -36,11 +38,12 @@ function fillCharPicker(group: HTMLElement, who: string): void {
 
 /** Reads and updates the main menu's segmented controls. */
 export class Menu {
-  private choice: MenuChoice = { mode: '1v1', p1Char: 'bram', p2Char: 'suzu', p2: 'off' };
+  private choice: MenuChoice = { mode: '1v1', p1Char: 'bram', p2Char: 'suzu', p2: 'off', level: 'normal' };
 
   constructor(private readonly root: HTMLElement) {
     fillCharPicker($(root, '[data-pick="p1"]'), 'p1');
     fillCharPicker($(root, '[data-pick="p2"]'), 'p2');
+    check($(root, '[data-testid="shake"]'), $(root, `[data-shake="${isShakeReduced() ? 'reduced' : 'full'}"]`));
     root.addEventListener('click', (e) => this.onClick(e));
   }
 
@@ -52,6 +55,8 @@ export class Menu {
     const d = btn.dataset;
     if (d.mode) this.choice = { ...this.choice, mode: d.mode as Mode };
     if (d.p2) this.choice = { ...this.choice, p2: d.p2 as P2Slot };
+    if (d.shake) setShakeReduced(d.shake === 'reduced');
+    if (d.level) this.choice = { ...this.choice, level: d.level as AiLevel };
     if (d.char && group.dataset.pick === 'p1') this.choice = { ...this.choice, p1Char: d.char as CharId };
     if (d.char && group.dataset.pick === 'p2') this.choice = { ...this.choice, p2Char: d.char as CharId };
     this.syncVisibility();
@@ -65,6 +70,7 @@ export class Menu {
       check($(this.root, '[data-testid="p2-slot"]'), $(this.root, '[data-p2="off"]'));
     }
     $(this.root, '#p2-char-field').hidden = this.choice.p2 === 'off';
+    renderSpecialHint($(this.root, '#special-hint'), this.choice.p1Char);
   }
 
   /** Selects a mode programmatically (used by URL parameters). */
@@ -81,6 +87,28 @@ export class Menu {
   }
 }
 
+/** Input text for a character's two specials, shared by the menu hint and the move list. */
+export function specialInputs(id: CharId): readonly (readonly [string, string])[] {
+  const c = CHARACTERS[id];
+  return [
+    [c.wave.label, `防 → 前 → 攻（MP ${c.wave.cost}）`],
+    [c.rise.label, `防 → 上 → 攻（MP ${c.rise.cost}）`],
+  ];
+}
+
+/** Shows the picked character's specials under the character picker. */
+function renderSpecialHint(el: HTMLElement, id: CharId): void {
+  el.replaceChildren(
+    ...specialInputs(id).map(([name, how]) => {
+      const span = document.createElement('span');
+      const b = document.createElement('b');
+      b.textContent = name;
+      span.append(b, ` ${how}`);
+      return span;
+    }),
+  );
+}
+
 /** Fills the move list from the character data. */
 export function renderMoveList(list: HTMLElement): void {
   const common = [
@@ -89,13 +117,7 @@ export function renderMoveList(list: HTMLElement): void {
     ['衝撞', '跑步中按攻擊'],
     ['撿起／丟出', '站在道具旁按攻擊撿起，再按攻擊丟出'],
   ];
-  const specials = CHAR_IDS.flatMap((id) => {
-    const c = CHARACTERS[id];
-    return [
-      [`${c.name}・${c.wave.label}`, `防 → 前 → 攻（MP ${c.wave.cost}）`],
-      [`${c.name}・${c.rise.label}`, `防 → 上 → 攻（MP ${c.rise.cost}）`],
-    ];
-  });
+  const specials = CHAR_IDS.flatMap((id) => specialInputs(id).map(([name, how]) => [`${CHARACTERS[id].name}・${name}`, how]));
   list.replaceChildren(
     ...[...common, ...specials].map(([name, how]) => {
       const li = document.createElement('li');

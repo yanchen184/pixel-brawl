@@ -23,8 +23,8 @@ export const BODY_HEIGHT = 36;
 export const GUARD_DAMAGE_RATIO = 0.15;
 export const GUARD_STUN = 10;
 
-export const FALL_VY = 2.6;
-export const FALL_VX = 1.9;
+export const FALL_VY = 2.8;
+export const FALL_VX = 2.4;
 export const DOWN_TICKS = 44;
 export const GETUP_TICKS = 18;
 export const GETUP_INVULN = 30;
@@ -47,3 +47,16 @@ export const ITEM_DAMAGE = { rock: 22, crate: 36 } as const;
 export const FRICTION = 0.8;
 /** Tick of the throw animation on which the item leaves the hand. */
 export const THROW_RELEASE = 4;
+
+/** Hit-stop: ticks attacker and target both hold still when a hit connects. */
+export const HITSTOP_GUARD = 3;
+export const HITSTOP_LIGHT = 4;
+export const HITSTOP_ITEM = 6;
+export const HITSTOP_STRONG = 7;
+export const HITSTOP_SPECIAL = 8;
+
+/** Launch strength multipliers applied to FALL_VX / FALL_VY when a hit knocks a fighter down. */
+export const LAUNCH_JUGGLE = 0.75;
+export const LAUNCH_STRONG = 1;
+export const LAUNCH_SPECIAL = 1.25;
+export const LAUNCH_KO = 1.4;

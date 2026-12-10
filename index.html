@@ -13,6 +13,7 @@
         <canvas id="screen" width="480" height="270" aria-label="遊戲畫面"></canvas>
         <div id="hud" aria-live="off"></div>
         <button id="btn-pause" class="icon-btn" type="button" aria-label="暫停與說明" data-testid="pause">II</button>
+        <button id="btn-mute" class="icon-btn mute-btn" type="button" aria-label="靜音" aria-pressed="false" data-testid="mute">🔊</button>
         <button id="btn-online-quit" class="icon-btn" type="button" aria-label="離開房間" data-testid="online-quit" hidden>✕</button>
         <div id="net-status" class="net-status" role="status" hidden data-testid="net-status"></div>
       </div>
@@ -23,6 +24,7 @@
           <button type="button" class="pad-btn" data-key="defend">防</button>
           <button type="button" class="pad-btn" data-key="jump">跳</button>
           <button type="button" class="pad-btn pad-attack" data-key="attack">攻</button>
+          <button type="button" class="pad-btn pad-special" data-special="1" data-testid="pad-special">必</button>
         </div>
       </div>
 
@@ -41,6 +43,15 @@
             <span class="label">P1 角色</span>
             <div class="seg" role="radiogroup" aria-label="P1 角色" data-pick="p1"></div>
           </div>
+          <p class="special-hint" id="special-hint" data-testid="special-hint"></p>
+          <div class="field">
+            <span class="label">電腦難度</span>
+            <div class="seg" role="radiogroup" aria-label="電腦難度" data-testid="level">
+              <button type="button" role="radio" data-level="easy" data-testid="level-easy" aria-checked="false">簡單</button>
+              <button type="button" role="radio" data-level="normal" data-testid="level-normal" aria-checked="true">普通</button>
+              <button type="button" role="radio" data-level="hard" data-testid="level-hard" aria-checked="false">困難</button>
+            </div>
+          </div>
           <div class="field">
             <span class="label">P2（同一台鍵盤）</span>
             <div class="seg" role="radiogroup" aria-label="P2" data-testid="p2-slot">
@@ -52,6 +63,13 @@
           <div class="field" id="p2-char-field" hidden>
             <span class="label">P2 角色</span>
             <div class="seg" role="radiogroup" aria-label="P2 角色" data-pick="p2"></div>
+          </div>
+          <div class="field">
+            <span class="label">畫面震動</span>
+            <div class="seg" role="radiogroup" aria-label="畫面震動" data-testid="shake">
+              <button type="button" role="radio" data-shake="full" data-testid="shake-full" aria-checked="true">正常</button>
+              <button type="button" role="radio" data-shake="reduced" data-testid="shake-reduced" aria-checked="false">減弱</button>
+            </div>
           </div>
           <p class="note">空位由電腦補上，同隊不會互相傷害。</p>
           <div class="actions">
@@ -136,6 +154,7 @@
                 <li>左下搖桿：移動，往左右快推兩下是跑步</li>
                 <li>右下按鈕：<b>攻</b> 攻擊、<b>跳</b> 跳、<b>防</b> 防禦</li>
                 <li>招式輸入：先點 <b>防</b>，再推搖桿，最後點 <b>攻</b></li>
+                <li>快捷：點 <b>必</b> 直接出招，搖桿推左右是波動，不推或推上是升龍</li>
                 <li>請把手機轉成橫向</li>
               </ul>
             </div>

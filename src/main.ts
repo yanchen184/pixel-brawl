@@ -1,12 +1,15 @@
 import { Hud } from './app/hud';
+import { Sound } from './app/sound';
 import { Keyboard, P1_KEYS, P2_KEYS } from './app/keyboard';
 import { Match } from './app/match';
 import { Menu, renderMoveList } from './app/menu';
 import { readParams } from './app/params';
 import type { MatchConfig, RosterEntry } from './app/roster';
+import { isShakeReduced } from './app/settings';
 import { TouchControls } from './app/touch';
 import { prefersReducedMotion } from './effects';
 import { CHAR_IDS, NO_INPUT, type GameState } from './logic';
+import type { CameraView } from './render/camera';
 import { Renderer, type FighterTag } from './render/renderer';
 import { loadSheets, variantCount, type SpriteSheet } from './render/sprites';
 import { resultText } from './app/result';
@@ -38,6 +41,7 @@ interface TestHook {
   readonly state: () => GameState | null;
   readonly online: () => OnlineTestInfo;
   readonly drop: () => void;
+  readonly camera: () => CameraView | null;
 }
 
 declare global {
@@ -53,17 +57,33 @@ async function boot(): Promise<void> {
   if (!ctx) throw new Error('2D canvas is not available');
   ctx.imageSmoothingEnabled = false;
 
+  const reducedMotion = (): boolean => prefersReducedMotion() || isShakeReduced();
   const sheets: ReadonlyMap<string, SpriteSheet> = await loadSheets(CHAR_IDS);
   const keyboard = new Keyboard(window);
-  const touch = new TouchControls($('#stick'), $('#knob'), [...document.querySelectorAll<HTMLElement>('.pad-btn')]);
+  const touch = new TouchControls($('#stick'), $('#knob'), [...document.querySelectorAll<HTMLElement>('.pad-btn')], () => performance.now());
   const hud = new Hud($('#hud'));
+  const sound = new Sound();
+  const muteBtn = $('#btn-mute');
+  const syncMute = (): void => {
+    muteBtn.textContent = sound.muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', String(sound.muted));
+  };
+  syncMute();
+  muteBtn.addEventListener('click', () => {
+    sound.unlock();
+    sound.setMuted(!sound.muted);
+    syncMute();
+  });
+  const unlockAudio = (): void => sound.unlock();
+  window.addEventListener('pointerdown', unlockAudio, { once: true });
+  window.addEventListener('keydown', unlockAudio, { once: true });
   const menu = new Menu($('#menu'));
   renderMoveList($('#move-list'));
   if (params.mode) menu.setMode(params.mode);
 
   let screen: Screen = 'menu';
   let match = new Match({ mode: '2v2', p1Char: 'bram', p2Char: 'suzu', p2: 'off', seed: 99, autoP1: true }, 1);
-  let renderer = new Renderer(ctx, sheets, makeTags(match.roster), prefersReducedMotion);
+  let renderer = new Renderer(ctx, sheets, makeTags(match.roster), reducedMotion);
 
   const show = (next: Screen): void => {
     screen = next;
@@ -75,6 +95,7 @@ async function boot(): Promise<void> {
     $('#hud').hidden = next === 'menu' || next === 'online-room';
     $('#btn-pause').hidden = next !== 'play';
     $('#btn-online-quit').hidden = next !== 'online-play';
+    $('#btn-mute').hidden = next !== 'play' && next !== 'online-play';
     document.body.dataset.screen = next;
   };
 
@@ -89,16 +110,19 @@ async function boot(): Promise<void> {
       show(`online-${next}`);
     },
     startMatch: (tags, entries) => {
-      renderer = new Renderer(ctx, sheets, tags, prefersReducedMotion);
+      renderer = new Renderer(ctx, sheets, tags, reducedMotion);
       hud.buildEntries(entries);
       onlineView = null;
     },
-    events: (events, s) => renderer.handleEvents(events, s),
+    events: (events, s) => {
+      renderer.handleEvents(events, s);
+      sound.play(events);
+    },
   });
 
   const start = (config: MatchConfig): void => {
     match = new Match(config, params.speed);
-    renderer = new Renderer(ctx, sheets, makeTags(match.roster), prefersReducedMotion);
+    renderer = new Renderer(ctx, sheets, makeTags(match.roster), reducedMotion);
     hud.build(match.roster);
     show('play');
   };
@@ -163,10 +187,13 @@ async function boot(): Promise<void> {
       const human = screen === 'play';
       const p1 = human ? merge(keyboard.read(P1_KEYS), touch.read()) : NO_INPUT;
       const p2 = human ? keyboard.read(P2_KEYS) : NO_INPUT;
-      match.advance(dt, { p1, p2 }, (events, s) => renderer.handleEvents(events, s));
+      match.advance(dt, { p1, p2 }, (events, s) => {
+        renderer.handleEvents(events, s);
+        if (human) sound.play(events);
+      });
       if (screen === 'menu' && match.resultReady) {
         match = new Match({ ...match.config, seed: match.config.seed + 1 }, 1);
-        renderer = new Renderer(ctx, sheets, makeTags(match.roster), prefersReducedMotion);
+        renderer = new Renderer(ctx, sheets, makeTags(match.roster), reducedMotion);
       }
       if (screen === 'play' && match.resultReady) finish();
     }
@@ -181,6 +208,7 @@ async function boot(): Promise<void> {
       state: () => (online.active ? onlineView : screen === 'menu' ? null : match.current),
       online: () => online.testInfo(),
       drop: () => online.dropForTest(),
+      camera: () => renderer.camera,
     };
   }
   show('menu');

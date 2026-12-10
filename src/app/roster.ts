@@ -1,4 +1,4 @@
-import type { CharId, FighterSetup, GameSetup, Team } from '../logic';
+import type { AiLevel, CharId, FighterSetup, GameSetup, Team } from '../logic';
 
 export type Mode = '1v1' | '2v2';
 export type P2Slot = 'off' | 'opponent' | 'teammate';
@@ -11,6 +11,8 @@ export interface MatchConfig {
   readonly seed: number;
   /** When true, player 1 is also AI-controlled (test and demo mode). */
   readonly autoP1: boolean;
+  /** Difficulty of every AI-controlled fighter. Defaults to 'normal'. */
+  readonly level?: AiLevel;
 }
 
 export type Seat = 'p1' | 'p2' | 'cpu';
@@ -22,13 +24,15 @@ export interface RosterEntry {
 
 const other = (c: CharId): CharId => (c === 'bram' ? 'suzu' : 'bram');
 
-function seat(team: Team, charId: CharId, who: Seat, autoP1: boolean): RosterEntry {
+function seatFor(team: Team, charId: CharId, who: Seat, autoP1: boolean, level: AiLevel): RosterEntry {
   const control = who === 'cpu' || (who === 'p1' && autoP1) ? 'ai' : 'human';
-  return { setup: { charId, team, control }, seat: who };
+  return { setup: control === 'ai' ? { charId, team, control, level } : { charId, team, control }, seat: who };
 }
 
 /** Builds the fighter list for a match. Empty slots are filled by AI. */
 export function buildRoster(c: MatchConfig): RosterEntry[] {
+  const level = c.level ?? 'normal';
+  const seat = (team: Team, charId: CharId, who: Seat, autoP1: boolean): RosterEntry => seatFor(team, charId, who, autoP1, level);
   const p2Opp = c.p2 === 'opponent';
   const p2Mate = c.p2 === 'teammate' && c.mode === '2v2';
   const p1 = seat(0, c.p1Char, 'p1', c.autoP1);
