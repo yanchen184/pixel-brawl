@@ -10,9 +10,10 @@ import { CHAR_IDS, NO_INPUT, type GameState } from './logic';
 import { Renderer, type FighterTag } from './render/renderer';
 import { loadSheets, variantCount, type SpriteSheet } from './render/sprites';
 import { resultText } from './app/result';
+import { OnlineController, type OnlineScreen, type OnlineTestInfo } from './online/onlineController';
 import './style.css';
 
-type Screen = 'menu' | 'play' | 'paused' | 'result';
+type Screen = 'menu' | 'play' | 'paused' | 'result' | `online-${OnlineScreen}`;
 
 const $ = <T extends HTMLElement>(sel: string): T => {
   const el = document.querySelector<T>(sel);
@@ -35,6 +36,8 @@ function makeTags(roster: readonly RosterEntry[]): Map<number, FighterTag> {
 interface TestHook {
   readonly screen: () => Screen;
   readonly state: () => GameState | null;
+  readonly online: () => OnlineTestInfo;
+  readonly drop: () => void;
 }
 
 declare global {
@@ -67,10 +70,31 @@ async function boot(): Promise<void> {
     $('#menu').hidden = next !== 'menu';
     $('#help').hidden = true;
     $('#result').hidden = next !== 'result';
-    $('#hud').hidden = next === 'menu';
+    $('#online').hidden = next !== 'online-room';
+    $('#online-result').hidden = next !== 'online-result';
+    $('#hud').hidden = next === 'menu' || next === 'online-room';
     $('#btn-pause').hidden = next !== 'play';
+    $('#btn-online-quit').hidden = next !== 'online-play';
     document.body.dataset.screen = next;
   };
+
+  let onlineView: GameState | null = null;
+  const online = new OnlineController({
+    show: (next) => {
+      if (next === null) {
+        onlineView = null;
+        show('menu');
+        return;
+      }
+      show(`online-${next}`);
+    },
+    startMatch: (tags, entries) => {
+      renderer = new Renderer(ctx, sheets, tags, prefersReducedMotion);
+      hud.buildEntries(entries);
+      onlineView = null;
+    },
+    events: (events, s) => renderer.handleEvents(events, s),
+  });
 
   const start = (config: MatchConfig): void => {
     match = new Match(config, params.speed);
@@ -102,6 +126,7 @@ async function boot(): Promise<void> {
   $('#btn-quit').addEventListener('click', () => show('menu'));
   $('#btn-rematch').addEventListener('click', () => start({ ...match.config, seed: match.config.seed + 1 }));
   $('#btn-menu').addEventListener('click', () => show('menu'));
+  $('#btn-online').addEventListener('click', () => void online.open(null));
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Escape') return;
     if (screen === 'play') openHelp(true);
@@ -120,6 +145,19 @@ async function boot(): Promise<void> {
   const frame = (now: number): void => {
     const dt = (now - last) / 1000;
     last = now;
+    if (online.active) {
+      const playing = screen === 'online-play';
+      const input = playing ? merge(keyboard.read(P1_KEYS), touch.read()) : NO_INPUT;
+      onlineView = online.frame(dt, input) ?? onlineView;
+      if (onlineView && screen !== 'online-room') {
+        renderer.render(onlineView, dt);
+        hud.update(onlineView);
+      } else {
+        renderer.render(match.current, 0);
+      }
+      requestAnimationFrame(frame);
+      return;
+    }
     const running = screen === 'play' || screen === 'menu' || screen === 'result';
     if (running) {
       const human = screen === 'play';
@@ -137,10 +175,18 @@ async function boot(): Promise<void> {
     requestAnimationFrame(frame);
   };
 
-  if (params.test) window.__brawl = { screen: () => screen, state: () => (screen === 'menu' ? null : match.current) };
+  if (params.test) {
+    window.__brawl = {
+      screen: () => screen,
+      state: () => (online.active ? onlineView : screen === 'menu' ? null : match.current),
+      online: () => online.testInfo(),
+      drop: () => online.dropForTest(),
+    };
+  }
   show('menu');
   menu.refresh();
-  if (params.start) startFromMenu();
+  if (params.room || params.online) void online.open(params.room);
+  else if (params.start) startFromMenu();
   requestAnimationFrame(frame);
 }
 

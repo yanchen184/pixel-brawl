@@ -1,3 +1,4 @@
+import { ROOM_CODE_PATTERN } from '../net/protocol';
 import type { Mode } from './roster';
 
 export interface Params {
@@ -11,6 +12,10 @@ export interface Params {
   readonly start: boolean;
   readonly mode: Mode | null;
   readonly seed: number | null;
+  /** Room code from a shared room link (`?room=CODE`). */
+  readonly room: string | null;
+  /** Opens the online screens (`?online=1`), e.g. after returning from the lobby login. */
+  readonly online: boolean;
 }
 
 const MAX_SPEED = 16;
@@ -18,6 +23,11 @@ const MAX_SPEED = 16;
 function int(raw: string | null): number | null {
   if (raw === null || !/^\d{1,9}$/.test(raw)) return null;
   return Number(raw);
+}
+
+function roomCode(raw: string | null): string | null {
+  const code = raw?.trim().toUpperCase() ?? '';
+  return ROOM_CODE_PATTERN.test(code) ? code : null;
 }
 
 /** Reads URL query parameters, ignoring invalid values. */
@@ -32,5 +42,7 @@ export function readParams(search: string): Params {
     start: q.get('start') === '1',
     mode: mode === '1v1' || mode === '2v2' ? mode : null,
     seed: int(q.get('seed')),
+    room: roomCode(q.get('room')),
+    online: q.get('online') === '1',
   };
 }

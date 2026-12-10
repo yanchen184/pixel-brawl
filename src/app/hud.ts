@@ -1,5 +1,12 @@
 import { CHARACTERS, MAX_MP, type GameState } from '../logic';
+import type { Team } from '../logic';
 import type { RosterEntry } from './roster';
+
+export interface HudEntry {
+  readonly seat: string;
+  readonly name: string;
+  readonly team: Team;
+}
 
 const SEAT_LABEL = { p1: 'P1', p2: 'P2', cpu: 'CPU' } as const;
 
@@ -18,6 +25,11 @@ export class Hud {
   constructor(private readonly root: HTMLElement) {}
 
   build(roster: readonly RosterEntry[]): void {
+    this.buildEntries(roster.map((r) => ({ seat: SEAT_LABEL[r.seat], name: CHARACTERS[r.setup.charId].name, team: r.setup.team })));
+  }
+
+  /** Builds one card per fighter (index = fighter id). Names are set as text, never as markup. */
+  buildEntries(entries: readonly HudEntry[]): void {
     this.root.replaceChildren();
     const teams = [0, 1].map((t) => {
       const el = document.createElement('div');
@@ -25,18 +37,27 @@ export class Hud {
       this.root.append(el);
       return el;
     });
-    this.cards = roster.map((r, id) => {
-      const c = CHARACTERS[r.setup.charId];
+    this.cards = entries.map((e, id) => {
       const root = document.createElement('div');
       root.className = 'hud-card';
       root.dataset.testid = `hud-${id}`;
-      root.innerHTML = `
-        <div class="hud-name"><span class="hud-seat">${SEAT_LABEL[r.seat]}</span>${c.name}</div>
-        <div class="bar hp"><i></i></div>
-        <div class="bar mp"><i></i></div>`;
-      teams[r.setup.team]?.append(root);
-      const [hp, mp] = root.querySelectorAll<HTMLElement>('.bar i');
-      if (!hp || !mp) throw new Error('HUD bar markup is missing');
+      const name = document.createElement('div');
+      name.className = 'hud-name';
+      const seat = document.createElement('span');
+      seat.className = 'hud-seat';
+      seat.textContent = e.seat;
+      name.append(seat, e.name);
+      const bar = (kind: string): [HTMLElement, HTMLElement] => {
+        const b = document.createElement('div');
+        b.className = `bar ${kind}`;
+        const fill = document.createElement('i');
+        b.append(fill);
+        return [b, fill];
+      };
+      const [hpBar, hp] = bar('hp');
+      const [mpBar, mp] = bar('mp');
+      root.append(name, hpBar, mpBar);
+      teams[e.team]?.append(root);
       return { root, hp, mp, lastHp: -1, lastMp: -1 };
     });
   }

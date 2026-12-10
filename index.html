@@ -13,6 +13,8 @@
         <canvas id="screen" width="480" height="270" aria-label="遊戲畫面"></canvas>
         <div id="hud" aria-live="off"></div>
         <button id="btn-pause" class="icon-btn" type="button" aria-label="暫停與說明" data-testid="pause">II</button>
+        <button id="btn-online-quit" class="icon-btn" type="button" aria-label="離開房間" data-testid="online-quit" hidden>✕</button>
+        <div id="net-status" class="net-status" role="status" hidden data-testid="net-status"></div>
       </div>
 
       <div id="touch" aria-hidden="true">
@@ -55,6 +57,58 @@
           <div class="actions">
             <button type="button" class="btn primary" id="btn-start" data-testid="start">開打</button>
             <button type="button" class="btn" id="btn-help" data-testid="help">操作與招式</button>
+          </div>
+          <button type="button" class="btn online-entry" id="btn-online" data-testid="online">線上對戰（需登入）</button>
+        </div>
+      </section>
+
+      <section id="online" class="overlay" hidden data-testid="online-panel" data-view="loading">
+        <div class="panel wide">
+          <div class="online-head">
+            <h2>線上對戰</h2>
+            <span class="online-user"><span id="online-user" data-testid="online-user"></span><button type="button" class="link-btn" id="btn-logout" hidden>登出</button></span>
+          </div>
+          <div id="online-login" hidden>
+            <p class="sub">用遊戲大廳帳號登入後，就能開房間或加入朋友的房間。</p>
+            <div class="actions"><a class="btn primary" id="btn-login" data-testid="login" href="#">登入遊戲大廳</a></div>
+          </div>
+          <div id="online-entry" hidden>
+            <div class="actions"><button type="button" class="btn primary" id="btn-create" data-testid="create-room">建立房間</button></div>
+            <form id="join-form" class="join-form">
+              <input id="join-code" data-testid="join-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200" placeholder="輸入房間代碼或貼上連結" aria-label="房間代碼" />
+              <button type="submit" class="btn" id="join-submit" data-testid="join-room">加入</button>
+            </form>
+          </div>
+          <div id="online-room" hidden>
+            <div class="room-code-row">
+              <span class="label">房間代碼</span>
+              <code id="room-code" data-testid="room-code"></code>
+              <button type="button" class="btn small" id="btn-copy" data-testid="copy-link">複製連結</button>
+            </div>
+            <div class="room-teams" id="room-teams"></div>
+            <div class="room-controls">
+              <div class="field"><span class="label">模式（房主決定）</span><div class="seg" role="radiogroup" aria-label="模式" id="room-mode"></div></div>
+              <div class="field"><span class="label">角色</span><div class="seg" role="radiogroup" aria-label="角色" id="room-char"></div></div>
+              <div class="field"><span class="label">隊伍</span><div class="seg" role="radiogroup" aria-label="隊伍" id="room-team"></div></div>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn primary" id="btn-room-start" data-testid="room-start">開打</button>
+              <p class="note" id="room-wait">等房主按開打</p>
+            </div>
+          </div>
+          <p id="online-msg" class="online-msg" role="status" data-testid="online-msg"></p>
+          <div class="actions"><button type="button" class="btn" id="btn-online-back" data-testid="online-back">回主選單</button></div>
+        </div>
+      </section>
+
+      <section id="online-result" class="overlay" hidden data-testid="online-result">
+        <div class="panel">
+          <h2 id="online-result-title">勝利</h2>
+          <p id="online-result-sub" class="sub"></p>
+          <div class="actions">
+            <button type="button" class="btn primary" id="btn-online-rematch" data-testid="online-rematch">回房間再來一局</button>
+            <p class="note" id="online-result-wait">等房主開下一局</p>
+            <button type="button" class="btn" id="btn-online-leave" data-testid="online-leave">離開房間</button>
           </div>
         </div>
       </section>

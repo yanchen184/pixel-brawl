@@ -43,7 +43,16 @@ describe('url params', () => {
       start: true,
       mode: '2v2',
       seed: 42,
+      room: null,
+      online: false,
     });
+  });
+
+  it('reads a room code from a shared link and rejects malformed codes', () => {
+    expect(readParams('?room=abcd123456').room).toBe('ABCD123456');
+    expect(readParams('?room=ABCDI23456').room).toBeNull();
+    expect(readParams('?room=ABC').room).toBeNull();
+    expect(readParams('?online=1').online).toBe(true);
   });
 
   it('clamps speed and ignores invalid values', () => {
