@@ -1,0 +1,62 @@
+{
+ "pier": {
+  "scale": 0.5,
+  "layers": [
+   {
+    "src": "/art/stages/pier-far.png",
+    "factor": 0.25,
+    "y": 0
+   },
+   {
+    "src": "/art/stages/pier-mid.png",
+    "factor": 0.55,
+    "y": 68
+   },
+   {
+    "src": "/art/stages/pier-floor.png",
+    "factor": 1.0,
+    "y": 164
+   }
+  ]
+ },
+ "cliff": {
+  "scale": 0.5,
+  "layers": [
+   {
+    "src": "/art/stages/cliff-far.png",
+    "factor": 0.2,
+    "y": 0
+   },
+   {
+    "src": "/art/stages/cliff-mid.png",
+    "factor": 0.5,
+    "y": 66
+   },
+   {
+    "src": "/art/stages/cliff-floor.png",
+    "factor": 1.0,
+    "y": 164
+   }
+  ]
+ },
+ "foundry": {
+  "scale": 0.5,
+  "layers": [
+   {
+    "src": "/art/stages/foundry-far.png",
+    "factor": 0.2,
+    "y": 0
+   },
+   {
+    "src": "/art/stages/foundry-mid.png",
+    "factor": 0.5,
+    "y": 54
+   },
+   {
+    "src": "/art/stages/foundry-floor.png",
+    "factor": 1.0,
+    "y": 164
+   }
+  ]
+ }
+}

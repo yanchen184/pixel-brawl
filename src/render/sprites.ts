@@ -90,11 +90,11 @@ export function parseAtlas(raw: unknown, ids: readonly CharId[]): AtlasManifest 
   return { scale: m.scale, fps: m.fps ?? {}, frames: m.frames, sheets: m.sheets ?? {} };
 }
 
-function loadImage(url: string): Promise<HTMLImageElement> {
+export function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Fighter atlas failed to load: ${url}`));
+    img.onerror = () => reject(new Error(`Image failed to load: ${url}`));
     img.src = url;
   });
 }

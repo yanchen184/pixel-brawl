@@ -1,0 +1,8 @@
+Create a wide 16:9 landscape image: the title screen key art for an ORIGINAL 2.5D side-view pixel-art brawler, in the exact pixel style of the attached references.
+Content: the six fighters from the attached portrait sheet, drawn as full-body pixel sprites in dynamic fighting stances, grouped in the lower two thirds of the image on a sunset wooden pier: the stocky stone-fisted brawler with yellow headband in the centre front throwing a punch toward the viewer, the girl with the long purple ponytail and teal jacket leaping on the left, the big iron-armed wrestler on the right, and the other three behind them. Behind them a huge setting sun, harbor cranes in silhouette and banded purple-to-orange sky. Leave the upper middle 30% of the image fairly calm (sky and sun only) so a title can be placed there later.
+
+Art rules (follow exactly):
+- Crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no smooth gradients, no 3D render look.
+- Every character has a 1-pixel dark plum outline (#1a1220). Warm key light from the upper left, cool purple shadows on the lower right.
+- Keep each character's outfit and colours exactly as in the references.
+- No text, no letters, no logos, no HUD, no watermark.

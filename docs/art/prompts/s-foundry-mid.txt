@@ -1,0 +1,8 @@
+Create a wide 3:2 landscape image: the MIDDLE parallax layer of an ORIGINAL 2.5D side-view pixel-art brawler stage called "Iron Foundry". Straight side view.
+Content: one long continuous row of industrial machinery spanning the ENTIRE width from edge to edge: big riveted iron boilers, pipes and valves, a crucible pouring a thin stream of molten metal, gear wheels, catwalk railings, pressure gauges, in dark iron grey and rust (#2b1a1c, #4a4650, #6a6672, #974c30) with orange glow from the left. The bottom of every machine stands on one perfectly straight horizontal line at 75% of the image height; below that line is magenta. The top quarter is mostly magenta except pipes and chimneys.
+
+Art rules (follow exactly):
+- Match the attached style reference image: crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no smooth gradients, no 3D render look. Banded flat colours only.
+- Warm key light from the upper left, cool purple shadows on the lower right, 2-3 shading steps per material.
+- No characters, no people, no animals, no text, no numbers, no logos, no HUD, no watermark.
+- Everything that is not part of the described object is ONE flat solid magenta colour (#ff00ff). No gradients in the background, no shadows on the magenta, no frames.

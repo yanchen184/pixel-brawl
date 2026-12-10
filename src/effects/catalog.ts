@@ -20,19 +20,28 @@ export interface EffectDef {
   readonly fallback?: EffectName;
 }
 
-const EARTH = ['#1d120a', '#4a2c14', '#80501f', '#b8792e', '#e8a94a', '#ffd88a', '#fff4d6'];
-const ARCANE = ['#1a0524', '#4a0f5c', '#8a1f9e', '#d23cd6', '#ff7ae8', '#ffc8f6', '#ffffff'];
-const WIND = ['#05201c', '#0d4a42', '#1b8070', '#36b8a0', '#7ae6c8', '#c8fff0', '#ffffff'];
+/** Ramps (dark to light) taken from public/art/palette.json so effects match the Codex art. */
+const SPARK = ['#130413', '#4d1d28', '#974c30', '#d05f43', '#df8643', '#f7ac5d', '#f7c389', '#f5dac5'];
+const CRIT = ['#130413', '#4d1d28', '#7f3039', '#ac2d45', '#d05f43', '#f7ac5d', '#f7c389', '#f5dac5'];
+const GUARD = ['#0c0316', '#362e5c', '#4d477d', '#5a79a6', '#2fafa3', '#a0cb91', '#f5dac5'];
+const DUST = ['#1a1220', '#332633', '#4c3331', '#79657c', '#a08aa0', '#aea784', '#f5dac5'];
+const EARTH = ['#322514', '#4c3331', '#764a3d', '#a4825f', '#df8643', '#f7c389', '#f5dac5'];
+const ARCANE = ['#0c0316', '#311036', '#4c3869', '#6a516e', '#a08aa0', '#e28e7d', '#f6b790', '#f5dac5'];
+const WIND = ['#1a3726', '#284d51', '#29645c', '#268999', '#2fafa3', '#2bddc6', '#a0cb91', '#f5dac5'];
+const STARS = ['#f7ac5d', '#f7c389', '#f5dac5'];
+
+/** Every colour any effect uses; tests check these all come from the art palette. */
+export const EFFECT_COLORS: readonly string[] = [...new Set([...SPARK, ...CRIT, ...GUARD, ...DUST, ...EARTH, ...ARCANE, ...WIND, ...STARS])];
 
 export const EFFECTS: Readonly<Record<EffectName, EffectDef>> = {
-  hit: { mod: hitSpark as unknown as FxModule, options: { height: 0 } },
-  hitStrong: { mod: critHit as unknown as FxModule, options: { height: 0 }, heavy: true, fallback: 'hit' },
+  hit: { mod: hitSpark as unknown as FxModule, options: { height: 0, palette: SPARK } },
+  hitStrong: { mod: critHit as unknown as FxModule, options: { height: 0, palette: CRIT }, heavy: true, fallback: 'hit' },
   hitSpecial: { mod: critHit as unknown as FxModule, options: { height: 0, palette: ARCANE }, heavy: true, fallback: 'hit' },
-  guard: { mod: parry as unknown as FxModule, options: { height: 0 } },
-  itemHit: { mod: bluntHit as unknown as FxModule, options: { height: 0 } },
-  knockdown: { mod: heavyLanding as unknown as FxModule, heavy: true },
-  pickup: { mod: collectBurst as unknown as FxModule },
-  spawn: { mod: poof as unknown as FxModule },
+  guard: { mod: parry as unknown as FxModule, options: { height: 0, palette: GUARD } },
+  itemHit: { mod: bluntHit as unknown as FxModule, options: { height: 0, palette: DUST, warm: '#f7c389', dust: '#a08aa0', clod: '#764a3d' } },
+  knockdown: { mod: heavyLanding as unknown as FxModule, options: { palette: DUST, stone: '#4c3869' }, heavy: true },
+  pickup: { mod: collectBurst as unknown as FxModule, options: { palette: EARTH } },
+  spawn: { mod: poof as unknown as FxModule, options: { palette: DUST, stars: STARS } },
   waveShock: { mod: plasmaShot as unknown as FxModule, options: { palette: EARTH } },
   waveDisc: { mod: energyDisc as unknown as FxModule, options: { palette: WIND } },
   waveEnd: { mod: hitSpark as unknown as FxModule, options: { height: 0, palette: WIND } },

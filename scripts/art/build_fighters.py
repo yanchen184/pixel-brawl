@@ -70,10 +70,10 @@ def background_mask(rgb: np.ndarray) -> np.ndarray:
     return magenta
 
 
-def cut_cells(path: Path, cols: int, rows: int) -> dict[int, Image.Image]:
+def cut_cells(path: Path, cols: int, rows: int, mask=background_mask) -> dict[int, Image.Image]:
     im = Image.open(path).convert("RGB")
     rgb = np.asarray(im)
-    fg = ~background_mask(rgb)
+    fg = ~mask(rgb)
     fg = ndimage.binary_opening(fg, iterations=1)
     merged = ndimage.binary_dilation(fg, iterations=6)
     labels, n = ndimage.label(merged)

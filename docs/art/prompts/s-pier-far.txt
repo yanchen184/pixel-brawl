@@ -1,0 +1,8 @@
+Create a wide 3:2 landscape image: the FAR background layer of an ORIGINAL 2.5D side-view pixel-art brawler stage called "Sunset Pier". Straight side view, no floor in the foreground.
+Content: a sky in horizontal pixel bands from deep dusk purple at the top (#2b1d3f, #57305a) through coral (#a24f5e) and orange (#e9875a) to pale gold (#f6c376) near the horizon, a few long flat pixel clouds, a large setting sun on the right half resting on the horizon. The horizon line sits at 62% of the image height. Below it, calm deep harbor water (#1d2f4a, #243a5a) fills the bottom 38% with short orange sun-reflection streaks. Along the horizon, very distant low silhouettes of hills and a lighthouse in muted purple. The left and right edges should look similar so the strip can repeat.
+
+Art rules (follow exactly):
+- Match the attached style reference image: crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no smooth gradients, no 3D render look. Banded flat colours only.
+- Warm key light from the upper left, cool purple shadows on the lower right, 2-3 shading steps per material.
+- No characters, no people, no animals, no text, no numbers, no logos, no HUD, no watermark.
+- The whole image is one continuous opaque landscape painting that reaches every edge.

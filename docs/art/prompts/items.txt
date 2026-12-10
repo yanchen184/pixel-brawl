@@ -1,0 +1,11 @@
+Create one pixel-art item sheet image for an ORIGINAL 2.5D side-view pixel-art brawler, in the style of the attached reference. Strict grid of 4 columns x 3 rows, each object centred in its own cell with generous empty space, objects never touch, all drawn as chunky readable icons.
+Row 1: 1. a grey fist-sized stone, 2. a small wooden crate with cross planks, 3. a wooden fighting staff lying horizontally, 4. a short knife lying horizontally with brown handle on the left and silver blade pointing right.
+Row 2: 5. a white steamed bun with a pleated top, 6. a small round golden electric energy ball with sparks, 7. a spinning pale cyan wind disc (flat ring), 8. a thin arrow flying right with white fletching.
+Row 3: 9. a round purple glowing magic orb, 10. a small clockwork wind-up toy mouse facing right with a key on its back, 11. a flat round red-lit landmine, 12. a pink cherry blossom petal swirl.
+
+Art rules (follow exactly):
+- Match the attached style reference image: crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no smooth gradients, no 3D render look. Banded flat colours only.
+- Warm key light from the upper left, cool purple shadows on the lower right, 2-3 shading steps per material.
+- No characters, no people, no animals, no text, no numbers, no logos, no HUD, no watermark.
+- Every object has a 1-pixel dark plum outline (#1a1220).
+- Everything that is not part of the described object is ONE flat solid magenta colour (#ff00ff). No gradients in the background, no shadows on the magenta, no frames.

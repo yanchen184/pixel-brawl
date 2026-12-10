@@ -1,0 +1,8 @@
+Create a wide 3:2 landscape image: the near FLOOR of an ORIGINAL 2.5D side-view pixel-art brawler stage called "Iron Foundry", seen from a slight 3/4 top-down angle like the attached reference.
+Content: the top 45% of the image is flat solid magenta (#ff00ff). The bottom 55% is a wide riveted steel plate factory floor that reaches the left and right edges: grey-violet steel plates (#4a4650, #3a3640, highlights #6a6672) with rivets, diamond tread pattern patches, a few oil stains and a thin yellow-black hazard stripe along the top edge. The bottom 15% is the dark front edge of the floor (#211c24). The texture must tile horizontally (left and right edges match). No objects on the floor.
+
+Art rules (follow exactly):
+- Match the attached style reference image: crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no smooth gradients, no 3D render look. Banded flat colours only.
+- Warm key light from the upper left, cool purple shadows on the lower right, 2-3 shading steps per material.
+- No characters, no people, no animals, no text, no numbers, no logos, no HUD, no watermark.
+- Everything above the floor is ONE flat solid magenta colour (#ff00ff).

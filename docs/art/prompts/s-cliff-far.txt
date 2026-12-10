@@ -1,0 +1,8 @@
+Create a wide 3:2 landscape image: the FAR background layer of an ORIGINAL 2.5D side-view pixel-art brawler stage called "Storm Cliffs". Straight side view.
+Content: a stormy night sky in horizontal pixel bands of dark navy and slate blue (#141a2e, #1f2a44, #2f3f5c, #4d6079), heavy layered pixel clouds, a pale moon half hidden by clouds, two or three jagged pixel lightning bolts in the distance. Far blue-grey mountain peaks along a line at 55% height. Below that, the bottom 45% is a deep misty canyon: layers of fog in dark blue, fading into near black (#0b0f1c) at the very bottom, with faint distant rock spires. The left and right edges should look similar so the strip can repeat.
+
+Art rules (follow exactly):
+- Match the attached style reference image: crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no smooth gradients, no 3D render look. Banded flat colours only.
+- Warm key light from the upper left, cool purple shadows on the lower right, 2-3 shading steps per material.
+- No characters, no people, no animals, no text, no numbers, no logos, no HUD, no watermark.
+- The whole image is one continuous opaque landscape painting that reaches every edge.
