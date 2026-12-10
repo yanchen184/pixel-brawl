@@ -10,6 +10,10 @@ describe('parseClientMessage', () => {
     expect(parse({ t: 'pick', charId: 'suzu' })).toMatchObject({ t: 'pick', charId: 'suzu' });
     expect(parse({ t: 'pick', team: 1 })).toMatchObject({ t: 'pick', team: 1 });
     expect(parse({ t: 'mode', mode: '1v1' })).toEqual({ t: 'mode', mode: '1v1' });
+    expect(parse({ t: 'mode', mode: 'survival' })).toEqual({ t: 'mode', mode: 'survival' });
+    expect(parse({ t: 'pick', charId: 'pell', team: 3 })).toMatchObject({ t: 'pick', charId: 'pell', team: 3 });
+    expect(parse({ t: 'rules', stage: 'random' })).toMatchObject({ t: 'rules', stage: 'random' });
+    expect(parse({ t: 'rules', stage: 'cliff', friendlyFire: true })).toEqual({ t: 'rules', stage: 'cliff', friendlyFire: true });
     expect(parse({ t: 'start' })).toEqual({ t: 'start' });
     expect(parse({ t: 'rematch' })).toEqual({ t: 'rematch' });
     expect(parse({ t: 'in', s: 1, k: [0, MAX_INPUT_MASK] })).toEqual({ t: 'in', s: 1, k: [0, MAX_INPUT_MASK] });
@@ -23,7 +27,11 @@ describe('parseClientMessage', () => {
     ['extra keys', JSON.stringify({ t: 'start', as: 'host' })],
     ['an identity claim on hello', JSON.stringify({ t: 'hello', ticket: 'x', id: 'someone' })],
     ['unknown character', JSON.stringify({ t: 'pick', charId: 'boss' })],
-    ['bad team', JSON.stringify({ t: 'pick', team: 2 })],
+    ['bad team', JSON.stringify({ t: 'pick', team: 4 })],
+    ['unknown stage', JSON.stringify({ t: 'rules', stage: 'moon' })],
+    ['non-boolean friendly fire', JSON.stringify({ t: 'rules', friendlyFire: 'yes' })],
+    ['empty rules', JSON.stringify({ t: 'rules' })],
+    ['extra keys on rules', JSON.stringify({ t: 'rules', stage: 'pier', speed: 9 })],
     ['empty pick', JSON.stringify({ t: 'pick' })],
     ['bad mode', JSON.stringify({ t: 'mode', mode: '3v3' })],
     ['input mask out of range', JSON.stringify({ t: 'in', s: 1, k: [MAX_INPUT_MASK + 1] })],

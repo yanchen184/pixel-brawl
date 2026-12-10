@@ -721,6 +721,18 @@ a.btn {
   color: var(--team-1);
 }
 
+.room-team.team-2 h3 {
+  color: var(--team-2);
+}
+
+.room-team.team-3 h3 {
+  color: var(--team-3);
+}
+
+.room-teams.is-survival {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .room-seat {
   display: flex;
   flex-direction: column;

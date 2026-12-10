@@ -52,7 +52,8 @@ export function myFighter(view: RoomView, you: string | null): number | null {
 export function onlineResultText(view: RoomView, you: string | null): { title: string; sub: string } {
   const w = view.winner;
   if (w === null || w === -1) return { title: '平手', sub: '雙方同時倒下' };
-  const name = TEAM_NAMES[w];
+  const champ = view.seats.find((s) => s.team === w);
+  const name = view.mode === 'survival' && champ ? champ.name : TEAM_NAMES[w];
   const me = view.players.find((p) => p.id === you);
   if (!me) return { title: `${name}獲勝`, sub: '對戰結束' };
   return me.team === w ? { title: '勝利！', sub: `${name}撐到最後` } : { title: '落敗', sub: `${name}獲勝，再來一局吧` };
@@ -75,6 +76,7 @@ export class OnlineController {
       create: () => void this.create(),
       join: (code) => void this.join(code),
       mode: (mode) => this.net?.send({ t: 'mode', mode }),
+      rules: (rules) => this.net?.send({ t: 'rules', ...rules }),
       pick: (choice) => this.net?.send({ t: 'pick', ...choice }),
       start: () => this.net?.send({ t: 'start' }),
       back: () => this.leave(),
