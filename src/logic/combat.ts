@@ -1,0 +1,188 @@
+import { CHARACTERS, type Knock, type MoveDef } from './characters';
+import {
+  BODY_HEIGHT,
+  FALL_VX,
+  FALL_VY,
+  GUARD_DAMAGE_RATIO,
+  GUARD_STUN,
+  HIT_DEPTH,
+  STAGE_WIDTH,
+} from './constants';
+import type { Action, Facing, Fighter, GameState } from './types';
+
+const BODY_HALF_WIDTH = 8;
+
+export function setAction(f: Fighter, action: Action): void {
+  f.action = action;
+  f.actionTick = 0;
+  f.hitIds = [];
+}
+
+export function isAirborne(f: Fighter): boolean {
+  return f.y > 0 || f.vy > 0;
+}
+
+/** Fighters that can be hit right now. */
+export function isHittable(f: Fighter): boolean {
+  if (f.hp <= 0 || f.invuln > 0) return false;
+  return f.action !== 'fall' && f.action !== 'down' && f.action !== 'getup' && f.action !== 'ko';
+}
+
+/** The move whose hitbox the fighter's current action uses, if any. */
+export function currentMove(f: Fighter): MoveDef | null {
+  const c = CHARACTERS[f.charId];
+  switch (f.action) {
+    case 'attack':
+      return c.combo[f.comboStep] ?? null;
+    case 'airAttack':
+      return c.airAttack;
+    case 'dash':
+      return c.dash;
+    case 'rise':
+      return c.rise.move;
+    default:
+      return null;
+  }
+}
+
+export function isActiveFrame(f: Fighter, m: MoveDef): boolean {
+  return f.actionTick >= m.startup && f.actionTick < m.startup + m.active;
+}
+
+export function meleeOverlaps(a: Fighter, m: MoveDef, t: Fighter): boolean {
+  if (Math.abs(t.z - a.z) > HIT_DEPTH) return false;
+  const dx = (t.x - a.x) * a.facing;
+  if (dx + BODY_HALF_WIDTH < m.reachMin || dx - BODY_HALF_WIDTH > m.reach) return false;
+  const low = a.y + m.low;
+  const high = a.y + m.high;
+  return high >= t.y && low <= t.y + BODY_HEIGHT;
+}
+
+export function isGuardingAgainst(t: Fighter, attackFacing: Facing): boolean {
+  return (t.action === 'guard' || t.action === 'guardStun') && t.facing === -attackFacing;
+}
+
+export interface HitSpec {
+  readonly damage: number;
+  readonly knock: Knock;
+  readonly stun: number;
+  readonly push: number;
+  readonly strong: boolean;
+  readonly facing: Facing;
+  readonly item?: boolean;
+}
+
+export function startFall(t: Fighter, facing: Facing): void {
+  setAction(t, 'fall');
+  t.vy = FALL_VY;
+  t.vx = facing * FALL_VX;
+  t.vz = 0;
+  t.y = Math.max(t.y, 0.01);
+  t.facing = (-facing) as Facing;
+  t.running = false;
+  t.comboStep = 0;
+}
+
+export function dropHeldItem(s: GameState, f: Fighter): void {
+  if (f.holding === null) return;
+  const item = s.items.find((i) => i.id === f.holding);
+  f.holding = null;
+  if (!item) return;
+  item.state = 'ground';
+  item.owner = null;
+  item.team = null;
+  item.x = f.x;
+  item.z = f.z;
+  item.y = Math.max(0, f.y + 20);
+  item.vx = 0;
+  item.vy = 0;
+}
+
+/** Applies one hit to a target and records the matching event. */
+export function applyHit(s: GameState, t: Fighter, hit: HitSpec): void {
+  const ex = t.x - hit.facing * 4;
+  const ey = t.y + 22;
+  if (!hit.item && isGuardingAgainst(t, hit.facing)) {
+    t.hp = Math.max(0, t.hp - Math.max(1, Math.round(hit.damage * GUARD_DAMAGE_RATIO)));
+    s.events.push({ type: 'guard', x: ex, z: t.z, y: ey, facing: hit.facing, target: t.id });
+    if (t.hp <= 0) {
+      dropHeldItem(s, t);
+      startFall(t, hit.facing);
+      return;
+    }
+    setAction(t, 'guardStun');
+    t.stun = GUARD_STUN;
+    t.vx = hit.facing * hit.push * 0.8;
+    return;
+  }
+  t.hp = Math.max(0, t.hp - hit.damage);
+  dropHeldItem(s, t);
+  if (hit.item) {
+    s.events.push({ type: 'itemHit', x: ex, z: t.z, y: ey, target: t.id });
+  } else {
+    s.events.push({ type: 'hit', x: ex, z: t.z, y: ey, strong: hit.strong, facing: hit.facing, target: t.id });
+  }
+  if (t.hp <= 0 || hit.knock === 'down' || isAirborne(t)) {
+    startFall(t, hit.facing);
+    return;
+  }
+  setAction(t, 'hurt');
+  t.stun = hit.stun;
+  t.vx = hit.facing * hit.push;
+  t.vz = 0;
+  t.facing = (-hit.facing) as Facing;
+  t.running = false;
+  t.comboStep = 0;
+}
+
+/** Melee hitboxes of every fighter against every enemy. Teammates never hit each other. */
+export function resolveMelee(s: GameState): void {
+  for (const a of s.fighters) {
+    if (a.hp <= 0) continue;
+    const m = currentMove(a);
+    if (!m || !isActiveFrame(a, m)) continue;
+    for (const t of s.fighters) {
+      if (t.team === a.team || t.id === a.id) continue;
+      if (a.hitIds.includes(t.id) || !isHittable(t)) continue;
+      if (!meleeOverlaps(a, m, t)) continue;
+      a.hitIds.push(t.id);
+      applyHit(s, t, { damage: m.damage, knock: m.knock, stun: m.stun, push: m.push, strong: m.strong, facing: a.facing });
+    }
+  }
+}
+
+function projectileHits(px: number, pz: number, py: number, t: Fighter): boolean {
+  return Math.abs(t.z - pz) <= HIT_DEPTH && Math.abs(t.x - px) <= 12 && py + 8 >= t.y && py - 8 <= t.y + BODY_HEIGHT;
+}
+
+export function updateProjectiles(s: GameState): void {
+  const removed = new Set<number>();
+  for (const p of s.projectiles) {
+    p.x += p.vx;
+    p.ttl -= 1;
+    if (p.ttl <= 0 || p.x < 0 || p.x > STAGE_WIDTH) {
+      removed.add(p.id);
+      continue;
+    }
+    const target = s.fighters.find((t) => t.team !== p.team && isHittable(t) && projectileHits(p.x, p.z, p.y, t));
+    if (target) {
+      const facing: Facing = p.vx >= 0 ? 1 : -1;
+      applyHit(s, target, { damage: p.damage, knock: 'down', stun: 0, push: 2, strong: true, facing });
+      removed.add(p.id);
+    }
+  }
+  // opposing projectiles that meet cancel each other out
+  for (const a of s.projectiles) {
+    for (const b of s.projectiles) {
+      if (a.id >= b.id || a.team === b.team || removed.has(a.id) || removed.has(b.id)) continue;
+      if (Math.abs(a.x - b.x) <= 10 && Math.abs(a.z - b.z) <= HIT_DEPTH) {
+        removed.add(a.id);
+        removed.add(b.id);
+      }
+    }
+  }
+  for (const p of s.projectiles) {
+    if (removed.has(p.id)) s.events.push({ type: 'projectileEnd', id: p.id, x: p.x, z: p.z, y: p.y });
+  }
+  s.projectiles = s.projectiles.filter((p) => !removed.has(p.id));
+}
