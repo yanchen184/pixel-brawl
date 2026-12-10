@@ -1,6 +1,6 @@
 import type { HudEntry } from '../app/hud';
 import { TEAM_NAMES } from '../app/result';
-import type { GameEvent, GameState, InputState, Team } from '../logic';
+import { CHARACTERS, type GameEvent, type GameState, type InputState, type Team } from '../logic';
 import type { FighterTag } from '../render/renderer';
 import { variantCount } from '../render/sprites';
 import type { RoomView, SeatView, ServerMessage } from '../net/protocol';
@@ -203,7 +203,7 @@ export class OnlineController {
         return [id, { label: labels[id] ?? 'CPU', sheetKey: `${s.charId}-${n % variantCount(s.charId)}` }];
       }),
     );
-    const hud = view.seats.map((s, id): HudEntry => ({ seat: labels[id] ?? 'CPU', name: s.name, team: s.team as Team }));
+    const hud = view.seats.map((s, id): HudEntry => ({ seat: labels[id] ?? 'CPU', name: s.playerId === null ? CHARACTERS[s.charId].name : s.name, team: s.team as Team }));
     this.host.startMatch(tags, hud);
     const send = (m: Parameters<NetClient['send']>[0]): void => this.net?.send(m);
     this.match = new OnlineMatch(myFighter(view, this.you), view.speed, send);

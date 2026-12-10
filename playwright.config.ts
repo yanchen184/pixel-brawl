@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 const PORT = 4317;
+const LOBBY_PORT = 4319;
 
 export default defineConfig({
   testDir: './e2e',
@@ -9,15 +10,23 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: 'npm run build && npm run preview',
-    url: `http://localhost:${PORT}`,
-    timeout: 180_000,
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      command: `node e2e/fake-lobby.mjs`,
+      url: `http://localhost:${LOBBY_PORT}`,
+      timeout: 30_000,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `npm run build && node e2e/dev-worker.mjs ${PORT} http://localhost:${LOBBY_PORT}`,
+      url: `http://127.0.0.1:${PORT}`,
+      timeout: 240_000,
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
   projects: [
     { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 810 } } },
     {
