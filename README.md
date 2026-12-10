@@ -65,6 +65,7 @@
 | `npm test` | Vitest 單元測試（碰撞、傷害、招式辨識、MP、無友傷、勝負、決定性、選單與參數） |
 | `npx playwright install chromium` | 第一次跑 E2E 前安裝瀏覽器 |
 | `npm run test:e2e` | Playwright：單機 1v1、2v2 打到結算；線上雙人 2v2（含斷線重連、再戰）。會自動啟動 `e2e/fake-lobby.mjs`（假大廳，port 4319）與 `wrangler dev`（port 4317）。截圖存到 `docs/screenshots/step1/`、`docs/screenshots/step2/` |
+| `node e2e/prod-match.mjs` | 正式環境驗收：在 game.yanchen.app 註冊兩個測試帳號，從大廳卡片點進 brawl.yanchen.app，兩人線上 2v2（電腦補兩席，含斷線重連）打到結算。截圖存成 `docs/screenshots/step2/prod-*.png`，帳號欄位已遮罩 |
 | `npm run build` | 型別檢查 + 產出 `dist/` |
 | `npm run deploy` | build → `dist/version.txt` 寫入目前 commit sha → `wrangler deploy` 到 brawl.yanchen.app |
 
