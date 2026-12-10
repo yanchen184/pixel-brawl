@@ -1080,6 +1080,44 @@ Art rules (follow exactly):
 - Everything that is not part of the described object is ONE flat solid magenta colour (#ff00ff). No gradients in the background, no shadows on the magenta, no frames.
 ```
 
+## ui-cover
+
+原圖：`docs/art/raw/ui-cover.png`
+
+參考圖：`docs/art/raw/00-style-target.png`、`docs/art/raw/portraits.png`
+
+```text
+Create a 3:2 landscape image (shown at 960x640): the GAME CARD COVER ART for an ORIGINAL 2.5D pixel-art brawler. Match the attached style target and character reference exactly (same pixel size, palette, outline and lighting).
+
+Art rules (follow exactly):
+- Crisp pixel art, chunky uniform pixel grid. No blur, no anti-aliasing, no painterly gradients, no 3D look.
+- 1-pixel dark plum outline (#1a1220) on every character and prop. Warm sunset key light from the upper left, cool purple shadows lower right.
+- Palette: dusk purples (#2b1d3f, #57305a), sunset coral and orange (#a24f5e, #e9875a, #f6c376), wood browns (#7a4f35, #5b3826), harbor blues (#1d2f4a, #243a5a).
+
+Composition: an action moment on the sunset harbor boardwalk. In the center, the stocky stone-gauntlet brawler (yellow headband, orange vest) and the agile purple-ponytail girl (teal jacket, pink scarf) clash mid-air, his rock fist meeting her flying kick, with a big white-and-gold pixel impact burst between them. Behind them, the big iron-armed wrestler charges in from the right and the small orange-haired tinkerer throws a wooden crate from the left. A steamed bun and a stone fly through the air. Sunset sky and cranes in the background. The top 30% of the image is mostly sky so a title can sit there.
+
+No text, no letters, no logo, no UI, no watermark.
+```
+
+## ui-logo
+
+原圖：`docs/art/raw/ui-logo.png`
+
+參考圖：`docs/art/raw/00-style-target.png`
+
+```text
+Create a 3:1 wide landscape image: an ORIGINAL pixel-art game LOGO that reads exactly "PIXEL BRAWL" (two words, in that spelling, all capitals, on one line). Match the pixel style of the attached style target.
+
+Logo rules (follow exactly):
+- Chunky bold pixel letters with a uniform pixel grid, no anti-aliasing, no blur.
+- Letter fill: vertical gradient in 3 hard pixel steps from warm gold (#f6c376) at the top to orange (#e9875a) to coral (#a24f5e) at the bottom.
+- A 2-pixel dark plum outline (#1a1220) around every letter, plus a 4-pixel deep purple (#2b1d3f) drop extrusion toward the lower right.
+- A small white pixel spark burst behind the letter "B", and a thin orange speed-line streak under the words.
+- The letters must be clearly legible and spelled exactly P-I-X-E-L B-R-A-W-L.
+
+Background: perfectly flat pure magenta (#ff00ff) everywhere around the logo, with no shadows, no gradient and no texture, so it can be keyed out. The logo fills about 85% of the width and is centered. No other text, no watermark.
+```
+
 ## ui-title
 
 原圖：`docs/art/raw/ui-title.png`
@@ -1087,13 +1125,15 @@ Art rules (follow exactly):
 參考圖：`docs/art/raw/00-style-target.png`、`docs/art/raw/portraits.png`
 
 ```text
-Create a wide 16:9 landscape image: the title screen key art for an ORIGINAL 2.5D side-view pixel-art brawler, in the exact pixel style of the attached references.
-Content: the six fighters from the attached portrait sheet, drawn as full-body pixel sprites in dynamic fighting stances, grouped in the lower two thirds of the image on a sunset wooden pier: the stocky stone-fisted brawler with yellow headband in the centre front throwing a punch toward the viewer, the girl with the long purple ponytail and teal jacket leaping on the left, the big iron-armed wrestler on the right, and the other three behind them. Behind them a huge setting sun, harbor cranes in silhouette and banded purple-to-orange sky. Leave the upper middle 30% of the image fairly calm (sky and sun only) so a title can be placed there later.
+Create a 16:9 landscape image (shown at 1440x810): the TITLE SCREEN BACKGROUND for an ORIGINAL 2.5D pixel-art brawler. It must match the attached style target exactly (same pixel size, palette, outline and lighting).
 
 Art rules (follow exactly):
-- Crisp chunky pixel art, every art pixel the same size, no blur, no anti-aliasing, no smooth gradients, no 3D render look.
-- Every character has a 1-pixel dark plum outline (#1a1220). Warm key light from the upper left, cool purple shadows on the lower right.
-- Keep each character's outfit and colours exactly as in the references.
-- No text, no letters, no logos, no HUD, no watermark.
+- Crisp pixel art, chunky uniform pixel grid (one art pixel = about 3 screen pixels). No blur, no anti-aliasing, no painterly gradients, no 3D look.
+- Characters have a 1-pixel dark plum outline (#1a1220). Single warm sunset key light from the upper left, cool purple shadows lower right, 2-3 shading steps per material.
+- Palette: dusk purples (#2b1d3f, #57305a), sunset coral and orange (#a24f5e, #e9875a, #f6c376), wood browns (#7a4f35, #5b3826), harbor blues (#1d2f4a, #243a5a).
+
+Composition: a dramatic low-angle view of the wooden harbor pier at sunset. A huge setting sun and banded purple-to-orange sky fill the upper half; silhouetted cranes and warehouses on the horizon. The six original fighters from the attached reference stand together in a heroic group on the boardwalk in the lower right half, facing slightly left: the stone-gauntlet brawler with yellow headband in front, the purple-ponytail girl with teal jacket, the big iron-armed wrestler, the small orange-haired tinkerer with goggles, plus two more fighters in matching style. The LEFT 45% of the image is calm open sky and sea with no characters and no detail clutter, because a logo and menu will be placed there. Darker vignette at the bottom edge.
+
+No text, no letters, no logo, no UI, no watermark.
 ```
 

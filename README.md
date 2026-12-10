@@ -2,6 +2,8 @@
 
 原創 2.5D 像素亂鬥：6 名角色、3 個場景、1v1／2v2／生存戰，電腦補空位，鍵盤同機雙人或手機觸控。線上版 https://brawl.yanchen.app/
 
+![標題畫面](docs/screenshots/art/desktop-title.png)
+
 單機：鍵盤／觸控 → `src/app`（輸入、選單、HUD）→ `src/logic` 純 TS 模擬（60Hz、種子亂數）→ `src/render` + `src/effects`（Canvas 2D、PixelFX）
 
 線上：瀏覽器 ⇄ WebSocket ⇄ Cloudflare Worker（`worker/`）→ 每房一個 Durable Object 跑同一套 `src/logic` → 快照／差量 + 事件廣播回各瀏覽器
@@ -126,9 +128,9 @@
 |------|--------|
 | `npm test` | Vitest 單元測試（碰撞、傷害、招式辨識、MP、友傷開關、場景機關、道具、勝負、決定性、選單與參數；`tests/net/content-sync.test.ts` 用 6 角色 × 3 場景、生存戰、2v2 友傷跑伺服器與客戶端逐 tick 比對） |
 | `npx playwright install chromium` | 第一次跑 E2E 前安裝瀏覽器 |
-| `npm run test:e2e` | Playwright：單機 1v1、2v2 打到結算；線上雙人 2v2（含斷線重連、再戰）與線上生存戰（鑄鐵工廠）。會自動啟動 `e2e/fake-lobby.mjs`（假大廳，port 4319）與 `wrangler dev`（port 4317）。截圖存到 `docs/screenshots/step1/`、`docs/screenshots/step2/`、`docs/screenshots/content/` |
+| `npm run test:e2e` | Playwright：單機 1v1、2v2 打到結算；線上雙人 2v2（含斷線重連、再戰）與線上生存戰（鑄鐵工廠）。會自動啟動 `e2e/fake-lobby.mjs`（假大廳，port 4319）與 `wrangler dev`（port 4317）。截圖存到 `docs/screenshots/step1/`、`docs/screenshots/step2/`、`docs/screenshots/content/`、`docs/screenshots/art/` |
 | `node e2e/prod-match.mjs` | 正式環境驗收：在 game.yanchen.app 註冊兩個測試帳號，從大廳卡片點進 brawl.yanchen.app，兩人線上 2v2（電腦補兩席，含斷線重連）打到結算。截圖存成 `docs/screenshots/step2/prod-*.png`，帳號欄位已遮罩 |
-| `node e2e/record-match.mjs` | 先 `npm run build && npm run preview`，錄 20 秒生存戰影片到 `docs/screenshots/content/match-20s.webm`（`BASE_URL` 可改網址） |
+| `node e2e/record-match.mjs` | 先 `npm run build && npm run preview`，錄 20 秒電腦對戰影片到 `docs/screenshots/content/match-20s.webm`（`BASE_URL` 改網址、`OUT` 改目錄、`MODE=1v1\|2v2\|survival` 改模式，預設 survival）。美術展示片：`BASE_URL=http://localhost:4317 OUT=docs/screenshots/art MODE=1v1 node e2e/record-match.mjs` |
 | `npm run build` | 型別檢查 + 產出 `dist/` |
 | `npm run deploy` | build → `dist/version.txt` 寫入目前 commit sha → `wrangler deploy` 到 brawl.yanchen.app |
 
@@ -141,7 +143,7 @@
 | `room=<房號>` | 直接加入該房間 |
 | `speed=1..16` | 每 1/60 秒跑幾個 tick |
 | `auto=1` | P1 也交給電腦 |
-| `start=1&mode=1v1\|2v2\|survival` | 跳過選單直接開打 |
+| `start=1&mode=1v1\|2v2\|survival` | 跳過標題與選單直接開打 |
 | `stage=pier\|cliff\|foundry\|random` | 預選場景 |
 | `char=bram\|suzu\|eko\|gunda\|tink\|pell` | 預選 P1 角色 |
 | `seed=<整數>` | 固定亂數種子 |
@@ -171,8 +173,9 @@
 | 角色 sprite、頭像 | `scripts/art/gen.sh <name>` | `python scripts/art/build_fighters.py` | `public/art/fighters.png`、`fighters.json`、`portraits/` |
 | 場景三層（遠／中／地面） | `scripts/art/gen.sh s-<stage>-far\|mid\|floor` | `python scripts/art/build_stages.py` | `public/art/stages/`、`stages.json` |
 | 渡船、蒸氣口、道具、飛行物 | `scripts/art/gen.sh props`、`items` | `python scripts/art/build_props.py` | `public/art/props.png`、`props.json` |
+| 標題背景、標誌、大廳卡片封面 | `scripts/art/gen.sh ui-title`、`ui-logo`、`ui-cover` | `python scripts/art/build_ui.py`（`--cover-out <路徑>` 另產 960×640 封面） | `public/art/ui/title.png`、`logo.png`；封面放 game-lobby 的 `assets/pixel-brawl.png` |
 
-改完提示詞跑 `python scripts/art/collect_prompts.py` 更新 `docs/art/codex-prompts.md`。新舊對照：`docs/screenshots/art/before-after.png`。
+改完提示詞跑 `python scripts/art/collect_prompts.py` 更新 `docs/art/codex-prompts.md`。新舊對照：`docs/screenshots/art/before-after.png`。20 秒對戰影片：`docs/screenshots/art/match-20s.webm`。
 
 ![before/after](docs/screenshots/art/before-after.png)
 

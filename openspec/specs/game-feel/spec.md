@@ -83,3 +83,10 @@
 #### Scenario: Effect colours stay inside the palette
 - **WHEN** 檢查 `EFFECT_COLORS`
 - **THEN** 每個顏色都在 `public/art/palette.json` 內（`tests/art.test.ts`）
+
+### Requirement: Title screen and menu art
+開啟遊戲 SHALL 先進標題畫面（`src/main.ts:87`），背景是 `public/art/ui/title.png`（`src/style.css:926`），上方是 `public/art/ui/logo.png` 標誌；兩張圖由 `scripts/art/build_ui.py` 從 Codex 原圖量化到 `public/art/palette.json` 的 53 色。「開始遊戲」進選單（`src/main.ts:158`），「線上對戰」開線上入口（`src/main.ts:159`），選單的返回鈕回標題（`src/main.ts:160`）。網址帶 `start`、`room` 或 `online` 時 SHALL 跳過標題（`src/main.ts:221`）。選角按鈕 SHALL 顯示角色頭像（`src/app/menu.ts:54`）。
+
+#### Scenario: Title to fight on desktop and landscape phone
+- **WHEN** 在 1440×810 與 844×390 觸控視窗開首頁，按「開始遊戲」、選 2v2 開打，再以 1v1 電腦對打到結算
+- **THEN** 標題背景與標誌圖載入成功、「開始遊戲」高度至少 44px、頁面沒有橫向捲動、選角有 12 張頭像、返回鈕回得到標題，且沒有任何回應碼 ≥ 400（`e2e/ui-art.spec.ts`，截圖 `docs/screenshots/art/{desktop,mobile}-{title,select,fight,result}.png`）

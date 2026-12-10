@@ -1,0 +1,10 @@
+Create a 3:1 wide landscape image: an ORIGINAL pixel-art game LOGO that reads exactly "PIXEL BRAWL" (two words, in that spelling, all capitals, on one line). Match the pixel style of the attached style target.
+
+Logo rules (follow exactly):
+- Chunky bold pixel letters with a uniform pixel grid, no anti-aliasing, no blur.
+- Letter fill: vertical gradient in 3 hard pixel steps from warm gold (#f6c376) at the top to orange (#e9875a) to coral (#a24f5e) at the bottom.
+- A 2-pixel dark plum outline (#1a1220) around every letter, plus a 4-pixel deep purple (#2b1d3f) drop extrusion toward the lower right.
+- A small white pixel spark burst behind the letter "B", and a thin orange speed-line streak under the words.
+- The letters must be clearly legible and spelled exactly P-I-X-E-L B-R-A-W-L.
+
+Background: perfectly flat pure magenta (#ff00ff) everywhere around the logo, with no shadows, no gradient and no texture, so it can be keyed out. The logo fills about 85% of the width and is centered. No other text, no watermark.

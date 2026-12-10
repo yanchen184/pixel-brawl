@@ -47,8 +47,22 @@ function radio(label: string, checked: boolean, data: Record<string, string>): H
   return b;
 }
 
+function charRadio(id: CharId, who: string, checked: boolean): HTMLButtonElement {
+  const b = radio('', checked, { char: id, testid: `${who}-char-${id}` });
+  b.classList.add('char-pick');
+  const face = document.createElement('img');
+  face.src = `${import.meta.env.BASE_URL}art/portraits/${id}.png`;
+  face.alt = '';
+  face.width = 32;
+  face.height = 32;
+  const name = document.createElement('span');
+  name.textContent = shortName(id);
+  b.append(face, name);
+  return b;
+}
+
 function fillCharPicker(group: HTMLElement, who: string, initial: CharId): void {
-  group.replaceChildren(...CHAR_IDS.map((id) => radio(shortName(id), id === initial, { char: id, testid: `${who}-char-${id}` })));
+  group.replaceChildren(...CHAR_IDS.map((id) => charRadio(id, who, id === initial)));
 }
 
 function fillStagePicker(group: HTMLElement): void {
