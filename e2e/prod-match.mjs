@@ -1,12 +1,12 @@
 // Two real lobby accounts play one online 2v2 on production (two AI fill the empty seats), including a disconnect and reconnect.
-// Usage: node e2e/prod-match.mjs   (BASE_URL and LOBBY_URL override https://brawl.yanchen.app and https://game.yanchen.app)
+// Usage: node e2e/prod-match.mjs   (BASE_URL, LOBBY_URL and OUT_DIR override https://brawl.yanchen.app, https://game.yanchen.app and docs/screenshots/step2)
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
 const BASE = process.env.BASE_URL ?? 'https://brawl.yanchen.app';
 const LOBBY = process.env.LOBBY_URL ?? 'https://game.yanchen.app';
-const OUT = 'docs/screenshots/step2';
+const OUT = process.env.OUT_DIR ?? 'docs/screenshots/step2';
 const password = process.env.LOBBY_TEST_PASSWORD ?? `Test-${randomUUID()}`;
 const stamp = Date.now();
 
