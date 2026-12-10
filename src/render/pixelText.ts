@@ -1,10 +1,12 @@
-/** 3×5 bitmap glyphs for the short fighter labels (P1, P2, CPU). Each row is 3 bits, MSB on the left. */
+/** 3×5 bitmap glyphs for the short fighter labels (P1–P4, CPU). Each row is 3 bits, MSB on the left. */
 const GLYPHS: Readonly<Record<string, readonly number[]>> = {
   P: [0b110, 0b101, 0b110, 0b100, 0b100],
   C: [0b011, 0b100, 0b100, 0b100, 0b011],
   U: [0b101, 0b101, 0b101, 0b101, 0b111],
   '1': [0b010, 0b110, 0b010, 0b010, 0b111],
   '2': [0b110, 0b001, 0b010, 0b100, 0b111],
+  '3': [0b110, 0b001, 0b010, 0b001, 0b110],
+  '4': [0b101, 0b101, 0b111, 0b001, 0b001],
 };
 
 const GLYPH_W = 3;
