@@ -5,7 +5,16 @@ import {
   FALL_VY,
   GUARD_DAMAGE_RATIO,
   GUARD_STUN,
+  HITSTOP_GUARD,
+  HITSTOP_ITEM,
+  HITSTOP_LIGHT,
+  HITSTOP_SPECIAL,
+  HITSTOP_STRONG,
   HIT_DEPTH,
+  LAUNCH_JUGGLE,
+  LAUNCH_KO,
+  LAUNCH_SPECIAL,
+  LAUNCH_STRONG,
   STAGE_WIDTH,
 } from './constants';
 import type { Action, Facing, Fighter, GameState } from './types';
@@ -70,12 +79,15 @@ export interface HitSpec {
   readonly strong: boolean;
   readonly facing: Facing;
   readonly item?: boolean;
+  /** Hit from a special move (projectile or rising special). */
+  readonly special?: boolean;
 }
 
-export function startFall(t: Fighter, facing: Facing): void {
+/** Knocks a fighter off its feet. `power` scales the launch arc. */
+export function startFall(t: Fighter, facing: Facing, power = LAUNCH_STRONG): void {
   setAction(t, 'fall');
-  t.vy = FALL_VY;
-  t.vx = facing * FALL_VX;
+  t.vy = FALL_VY * power;
+  t.vx = facing * FALL_VX * power;
   t.vz = 0;
   t.y = Math.max(t.y, 0.01);
   t.facing = (-facing) as Facing;
@@ -98,16 +110,39 @@ export function dropHeldItem(s: GameState, f: Fighter): void {
   item.vy = 0;
 }
 
-/** Applies one hit to a target and records the matching event. */
-export function applyHit(s: GameState, t: Fighter, hit: HitSpec): void {
+/** Hit-stop length in ticks for a connected (not guarded) hit. */
+export function hitStopFor(hit: HitSpec, ko: boolean): number {
+  if (hit.special || ko) return HITSTOP_SPECIAL;
+  if (hit.item) return HITSTOP_ITEM;
+  return hit.strong ? HITSTOP_STRONG : HITSTOP_LIGHT;
+}
+
+function launchPower(t: Fighter, hit: HitSpec): number {
+  if (t.hp <= 0) return LAUNCH_KO;
+  if (hit.special) return LAUNCH_SPECIAL;
+  if (hit.knock === 'down' || hit.item) return LAUNCH_STRONG;
+  return LAUNCH_JUGGLE;
+}
+
+function freeze(f: Fighter | undefined, ticks: number): void {
+  if (f) f.freeze = Math.max(f.freeze, ticks);
+}
+
+/**
+ * Applies one hit to a target and records the matching event.
+ * `attacker` (melee only) shares the hit-stop with the target.
+ */
+export function applyHit(s: GameState, t: Fighter, hit: HitSpec, attacker?: Fighter): void {
   const ex = t.x - hit.facing * 4;
   const ey = t.y + 22;
   if (!hit.item && isGuardingAgainst(t, hit.facing)) {
     t.hp = Math.max(0, t.hp - Math.max(1, Math.round(hit.damage * GUARD_DAMAGE_RATIO)));
     s.events.push({ type: 'guard', x: ex, z: t.z, y: ey, facing: hit.facing, target: t.id });
+    freeze(t, HITSTOP_GUARD);
+    freeze(attacker, HITSTOP_GUARD);
     if (t.hp <= 0) {
       dropHeldItem(s, t);
-      startFall(t, hit.facing);
+      startFall(t, hit.facing, LAUNCH_KO);
       return;
     }
     setAction(t, 'guardStun');
@@ -115,15 +150,30 @@ export function applyHit(s: GameState, t: Fighter, hit: HitSpec): void {
     t.vx = hit.facing * hit.push * 0.8;
     return;
   }
+  const dealt = Math.min(t.hp, hit.damage);
   t.hp = Math.max(0, t.hp - hit.damage);
   dropHeldItem(s, t);
+  const stop = hitStopFor(hit, t.hp <= 0);
+  freeze(t, stop);
+  freeze(attacker, stop);
   if (hit.item) {
     s.events.push({ type: 'itemHit', x: ex, z: t.z, y: ey, target: t.id });
   } else {
-    s.events.push({ type: 'hit', x: ex, z: t.z, y: ey, strong: hit.strong, facing: hit.facing, target: t.id });
+    s.events.push({
+      type: 'hit',
+      x: ex,
+      z: t.z,
+      y: ey,
+      strong: hit.strong,
+      special: hit.special ?? false,
+      damage: dealt,
+      stop,
+      facing: hit.facing,
+      target: t.id,
+    });
   }
-  if (t.hp <= 0 || hit.knock === 'down' || isAirborne(t)) {
-    startFall(t, hit.facing);
+  if (t.hp <= 0 || hit.knock === 'down' || hit.item || isAirborne(t)) {
+    startFall(t, hit.facing, launchPower(t, hit));
     return;
   }
   setAction(t, 'hurt');
@@ -146,7 +196,8 @@ export function resolveMelee(s: GameState): void {
       if (a.hitIds.includes(t.id) || !isHittable(t)) continue;
       if (!meleeOverlaps(a, m, t)) continue;
       a.hitIds.push(t.id);
-      applyHit(s, t, { damage: m.damage, knock: m.knock, stun: m.stun, push: m.push, strong: m.strong, facing: a.facing });
+      const special = a.action === 'rise';
+      applyHit(s, t, { damage: m.damage, knock: m.knock, stun: m.stun, push: m.push, strong: m.strong, facing: a.facing, special }, a);
     }
   }
 }
@@ -167,7 +218,7 @@ export function updateProjectiles(s: GameState): void {
     const target = s.fighters.find((t) => t.team !== p.team && isHittable(t) && projectileHits(p.x, p.z, p.y, t));
     if (target) {
       const facing: Facing = p.vx >= 0 ? 1 : -1;
-      applyHit(s, target, { damage: p.damage, knock: 'down', stun: 0, push: 2, strong: true, facing });
+      applyHit(s, target, { damage: p.damage, knock: 'down', stun: 0, push: 2, strong: true, facing, special: true });
       removed.add(p.id);
     }
   }

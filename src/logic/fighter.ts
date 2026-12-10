@@ -316,6 +316,11 @@ export function updateFighter(s: GameState, f: Fighter, input: InputState): void
   const keys = pressedKeys(f.prev, input);
   f.prev = input;
   if (keys.length > 0) f.presses = recordPresses(f.presses, keys, s.tick);
+  if (f.freeze > 0) {
+    f.freeze -= 1;
+    if (f.action === 'attack' && keys.includes('attack')) f.comboQueued = true;
+    return;
+  }
   f.actionTick += 1;
   if (f.invuln > 0) f.invuln -= 1;
   if (f.hp > 0) f.mp = Math.min(MAX_MP, f.mp + MP_REGEN);
