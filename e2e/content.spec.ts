@@ -43,6 +43,7 @@ test.describe('content', () => {
 
   test('select screen and survival mode', async ({ page }) => {
     await page.goto('/?test=1&mode=survival&stage=cliff&char=gunda');
+    await page.getByTestId('title-start').click();
     await expect(page.getByTestId('char-card')).toContainText('頓達');
     await expect(page.getByTestId('mode-note')).toContainText('最後一人');
     await page.screenshot({ path: `${DIR}/select.png` });

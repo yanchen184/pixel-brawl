@@ -17,7 +17,7 @@ import { resultText } from './app/result';
 import { OnlineController, type OnlineScreen, type OnlineTestInfo } from './online/onlineController';
 import './style.css';
 
-type Screen = 'menu' | 'play' | 'paused' | 'result' | `online-${OnlineScreen}`;
+type Screen = 'title' | 'menu' | 'play' | 'paused' | 'result' | `online-${OnlineScreen}`;
 
 const $ = <T extends HTMLElement>(sel: string): T => {
   const el = document.querySelector<T>(sel);
@@ -84,18 +84,19 @@ async function boot(): Promise<void> {
   if (params.stage) menu.select('stage', params.stage);
   if (params.char) menu.select('char', params.char);
 
-  let screen: Screen = 'menu';
+  let screen: Screen = 'title';
   let match = new Match({ mode: '2v2', p1Char: 'bram', p2Char: 'suzu', p2: 'off', seed: 99, autoP1: true }, 1);
   let renderer = new Renderer(ctx, art, makeTags(match.roster), reducedMotion);
 
   const show = (next: Screen): void => {
     screen = next;
+    $('#title').hidden = next !== 'title';
     $('#menu').hidden = next !== 'menu';
     $('#help').hidden = true;
     $('#result').hidden = next !== 'result';
     $('#online').hidden = next !== 'online-room';
     $('#online-result').hidden = next !== 'online-result';
-    $('#hud').hidden = next === 'menu' || next === 'online-room';
+    $('#hud').hidden = next === 'title' || next === 'menu' || next === 'online-room';
     $('#btn-pause').hidden = next !== 'play';
     $('#btn-online-quit').hidden = next !== 'online-play';
     $('#btn-mute').hidden = next !== 'play' && next !== 'online-play';
@@ -154,6 +155,9 @@ async function boot(): Promise<void> {
   $('#btn-rematch').addEventListener('click', () => start({ ...match.config, seed: match.config.seed + 1 }));
   $('#btn-menu').addEventListener('click', () => show('menu'));
   $('#btn-online').addEventListener('click', () => void online.open(null));
+  $('#btn-title-start').addEventListener('click', () => show('menu'));
+  $('#btn-title-online').addEventListener('click', () => void online.open(null));
+  $('#btn-to-title').addEventListener('click', () => show('title'));
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Escape') return;
     if (screen === 'play') openHelp(true);
@@ -201,20 +205,20 @@ async function boot(): Promise<void> {
       if (screen === 'play' && match.resultReady) finish();
     }
     renderer.render(match.current, running ? dt : 0);
-    if (screen !== 'menu') hud.update(match.current);
+    if (screen !== 'menu' && screen !== 'title') hud.update(match.current);
     requestAnimationFrame(frame);
   };
 
   if (params.test) {
     window.__brawl = {
       screen: () => screen,
-      state: () => (online.active ? onlineView : screen === 'menu' ? null : match.current),
+      state: () => (online.active ? onlineView : screen === 'menu' || screen === 'title' ? null : match.current),
       online: () => online.testInfo(),
       drop: () => online.dropForTest(),
       camera: () => renderer.camera,
     };
   }
-  show('menu');
+  show(params.start || params.room || params.online ? 'menu' : 'title');
   menu.refresh();
   if (params.room || params.online) void online.open(params.room);
   else if (params.start) startFromMenu();

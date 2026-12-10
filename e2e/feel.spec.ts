@@ -36,6 +36,7 @@ test('feel screenshots: hits, shake, launch, special hint, framing', async ({ pa
   const tag = info.project.name;
 
   await page.goto('/?test=1&seed=7');
+  await page.getByTestId('title-start').click();
   await expect(page.getByTestId('special-hint')).toBeVisible();
   await expect(page.getByTestId('special-hint')).toContainText(/防.*攻/);
   await page.screenshot({ path: `${DIR}/after-${tag}-special-hint.png` });

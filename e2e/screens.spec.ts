@@ -5,6 +5,8 @@ const DIR = 'docs/screenshots/step1';
 test('screenshots and layout checks', async ({ page }, info) => {
   const tag = info.project.name;
   await page.goto('/?test=1&seed=21');
+  await expect(page.getByTestId('title')).toBeVisible();
+  await page.getByTestId('title-start').click();
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${DIR}/${tag}-1-menu.png` });
 

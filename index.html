@@ -28,10 +28,25 @@
         </div>
       </div>
 
-      <section id="menu" class="overlay" data-testid="menu">
+      <section id="title" class="overlay title-screen" hidden data-testid="title">
+        <div class="title-body">
+          <h1 class="title-logo"><img src="/art/ui/logo.png" alt="像素格鬥 PIXEL BRAWL" width="640" height="139" /></h1>
+          <p class="title-sub">黃昏港口的 2.5D 像素亂鬥</p>
+          <div class="title-actions">
+            <button type="button" class="btn primary" id="btn-title-start" data-testid="title-start">開始遊戲</button>
+            <button type="button" class="btn" id="btn-title-online" data-testid="title-online">線上對戰（需登入）</button>
+          </div>
+          <p class="title-meta">6 名角色・3 個場景・1v1／2v2／生存戰</p>
+        </div>
+      </section>
+
+      <section id="menu" class="overlay" hidden data-testid="menu">
         <div class="panel menu-panel">
-          <h1>像素格鬥</h1>
-          <p class="sub">黃昏小鎮的 2.5D 像素亂鬥</p>
+          <header class="menu-head">
+            <button type="button" class="back-btn" id="btn-to-title" data-testid="to-title" aria-label="回到標題">‹</button>
+            <img class="menu-logo" src="/art/ui/logo.png" alt="" width="640" height="139" />
+            <h1>選擇角色與模式</h1>
+          </header>
           <div class="menu-body">
             <div class="menu-col">
               <div class="field">

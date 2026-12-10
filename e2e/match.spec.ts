@@ -20,6 +20,7 @@ test('1v1 plays to a result and rematch starts a new match', async ({ page }) =>
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`${FAST}&seed=3`);
+  await page.getByTestId('title-start').click();
   await page.getByTestId('mode-1v1').click();
   await page.getByTestId('start').click();
   await expect(page.getByTestId('hud-1')).toBeVisible();
@@ -35,6 +36,7 @@ test('2v2 plays to a result', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`${FAST}&seed=11`);
+  await page.getByTestId('title-start').click();
   await page.getByTestId('mode-2v2').click();
   await page.getByTestId('start').click();
   await expect(page.getByTestId('hud-3')).toBeVisible();
