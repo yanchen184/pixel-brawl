@@ -1,5 +1,5 @@
 import { EffectLayer, type EffectName } from '../effects';
-import type { Fighter, GameEvent, GameState, Item, Projectile, Team } from '../logic';
+import type { Fighter, GameEvent, GameState, Item, Projectile, ProjectileKind, StageId, Team } from '../logic';
 import { frameFor } from './anim';
 import { easeCamera, frameFighters, type CameraView } from './camera';
 import { drawPixelText } from './pixelText';
@@ -20,11 +20,21 @@ const SHAKE = { strong: 4, item: 3, land: 3, special: 6, ko: 8 } as const;
 /** Shake is scaled by this under reduced motion instead of switched off. */
 const REDUCED_SHAKE = 0.3;
 const HURT_FLASH: ReadonlySet<Fighter['action']> = new Set(['hurt', 'fall', 'guardStun']);
-const POPUP = { light: '#fff3b0', strong: '#ffb347', special: '#ff5ad1', guard: '#7ae6ff', ko: '#ff4d4d' } as const;
+const POPUP = { light: '#fff3b0', strong: '#ffb347', special: '#ff5ad1', guard: '#7ae6ff', ko: '#ff4d4d', heal: '#7ee081', hazard: '#ff7a3d' } as const;
+/** Core colour and size of each projectile kind. */
+const PROJECTILE_LOOK: Readonly<Record<ProjectileKind, { readonly color: string; readonly w: number; readonly h: number; readonly trail: boolean }>> = {
+  shock: { color: '#ffd28a', w: 4, h: 4, trail: true },
+  disc: { color: '#c8fff4', w: 4, h: 4, trail: true },
+  arrow: { color: '#e8f0ff', w: 10, h: 2, trail: false },
+  orb: { color: '#b98cff', w: 7, h: 7, trail: true },
+  mouse: { color: '#d9c7a4', w: 7, h: 4, trail: false },
+  mine: { color: '#ff5a5a', w: 6, h: 3, trail: false },
+  petal: { color: '#ff9ed2', w: 4, h: 4, trail: true },
+};
 
 /** Draws a game state: stage, shadows, items, fighters, projectiles and effects. */
 export class Renderer {
-  private readonly stage = new Stage();
+  private stage: Stage | null = null;
   private readonly effects: EffectLayer;
   private readonly popups = new Popups();
   private readonly tint: HTMLCanvasElement = document.createElement('canvas');
@@ -96,12 +106,30 @@ export class Renderer {
       }
       case 'projectile': {
         const p = s.projectiles.find((q) => q.id === e.id);
-        if (p) this.spawnAt(p.kind === 'shock' ? 'waveShock' : 'waveDisc', p.x, p.z, p.y, p.vx < 0, `p${p.id}`);
+        if (p && PROJECTILE_LOOK[p.kind].trail) this.spawnAt(p.kind === 'shock' ? 'waveShock' : 'waveDisc', p.x, p.z, p.y, p.vx < 0, `p${p.id}`);
         break;
       }
       case 'projectileEnd':
         this.effects.end(`p${e.id}`);
         this.spawnAt('waveEnd', e.x, e.z, e.y);
+        break;
+      case 'heal':
+        this.spawnAt('pickup', e.x, e.z, e.y + 10);
+        this.popups.add({ text: `+${e.amount}`, x: e.x, y: screenY(e.z, e.y) - 34, color: POPUP.heal, px: 2 });
+        break;
+      case 'swing':
+        break;
+      case 'hazard':
+        this.spawnAt('hitStrong', e.x, e.z, e.y);
+        this.popups.add({ text: 'HOT!', x: e.x, y: screenY(e.z, e.y) - 36, color: POPUP.hazard, px: 1 });
+        this.kick(SHAKE.strong);
+        break;
+      case 'ringout':
+        this.popups.add({ text: 'FALL!', x: e.x, y: screenY(e.z, 0) - 40, color: POPUP.ko, px: 2 });
+        this.kick(SHAKE.strong);
+        break;
+      case 'weaponBreak':
+        this.spawnAt('itemHit', e.x, e.z, e.y);
         break;
       case 'over':
         break;
@@ -151,7 +179,7 @@ export class Renderer {
     ctx.fillStyle = '#120c1c';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     ctx.setTransform(z, 0, 0, z, ox, oy);
-    this.stage.draw(ctx, cam.x, cam.y);
+    this.stageFor(s.stage).draw(ctx, cam.x, cam.y, s.tick);
     this.drawShadows(s);
     this.drawSorted(s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -161,10 +189,16 @@ export class Renderer {
     ctx.restore();
   }
 
+  private stageFor(id: StageId): Stage {
+    if (this.stage?.id !== id) this.stage = new Stage(id);
+    return this.stage;
+  }
+
   private drawShadows(s: GameState): void {
     const { ctx } = this;
     ctx.fillStyle = 'rgba(20, 10, 20, 0.35)';
     for (const f of s.fighters) {
+      if (f.y < 0) continue;
       const w = Math.max(6, 12 - f.y / 8);
       ctx.fillRect(Math.round(f.x - w / 2), Math.round(screenY(f.z, 0)) - 1, Math.round(w), 3);
       ctx.fillStyle = TEAM_COLORS[f.team];
@@ -243,26 +277,51 @@ export class Renderer {
     const { ctx } = this;
     const x = Math.round(i.x);
     const y = Math.round(screenY(i.z, i.y));
-    ctx.fillStyle = '#1a1220';
-    if (i.kind === 'rock') {
-      ctx.fillRect(x - 5, y - 8, 10, 8);
-      ctx.fillStyle = '#8d8a96';
-      ctx.fillRect(x - 4, y - 7, 8, 6);
-      ctx.fillStyle = '#b9b6c2';
-      ctx.fillRect(x - 3, y - 7, 3, 2);
-      return;
+    const box = (bx: number, by: number, w: number, h: number, color: string): void => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x + bx, y + by, w, h);
+    };
+    switch (i.kind) {
+      case 'rock':
+        box(-5, -8, 10, 8, '#1a1220');
+        box(-4, -7, 8, 6, '#8d8a96');
+        box(-3, -7, 3, 2, '#b9b6c2');
+        return;
+      case 'crate':
+        box(-7, -13, 14, 13, '#1a1220');
+        box(-6, -12, 12, 11, '#b07a3e');
+        box(-6, -7, 12, 1, '#7a4f28');
+        box(-1, -12, 1, 11, '#7a4f28');
+        return;
+      case 'stick':
+        box(-9, -4, 18, 4, '#1a1220');
+        box(-8, -3, 16, 2, '#a5713c');
+        box(-8, -3, 3, 2, '#6b4421');
+        return;
+      case 'knife':
+        box(-7, -4, 14, 4, '#1a1220');
+        box(-6, -3, 4, 2, '#5b3a22');
+        box(-2, -3, 8, 2, '#dfe6ee');
+        box(-2, -3, 8, 1, '#ffffff');
+        return;
+      case 'bun':
+        box(-6, -8, 12, 8, '#1a1220');
+        box(-5, -7, 10, 6, '#f3d9a6');
+        box(-3, -7, 6, 2, '#fff1d0');
+        box(-1, -4, 2, 1, '#c9854a');
+        return;
     }
-    ctx.fillRect(x - 7, y - 13, 14, 13);
-    ctx.fillStyle = '#b07a3e';
-    ctx.fillRect(x - 6, y - 12, 12, 11);
-    ctx.fillStyle = '#7a4f28';
-    ctx.fillRect(x - 6, y - 7, 12, 1);
-    ctx.fillRect(x - 1, y - 12, 1, 11);
   }
 
   private drawProjectileCore(p: Projectile): void {
     const { ctx } = this;
-    ctx.fillStyle = p.kind === 'shock' ? '#ffd28a' : '#c8fff4';
-    ctx.fillRect(Math.round(p.x) - 2, Math.round(screenY(p.z, p.y)) - 2, 4, 4);
+    const look = PROJECTILE_LOOK[p.kind];
+    const x = Math.round(p.x);
+    const y = Math.round(screenY(p.z, p.y));
+    const armed = p.kind !== 'mine' || p.arm <= 0 || Math.floor(p.arm / 6) % 2 === 0;
+    ctx.fillStyle = '#1a1220';
+    ctx.fillRect(x - Math.ceil(look.w / 2) - 1, y - Math.ceil(look.h / 2) - 1, look.w + 2, look.h + 2);
+    ctx.fillStyle = armed ? look.color : '#7a3030';
+    ctx.fillRect(x - Math.ceil(look.w / 2), y - Math.ceil(look.h / 2), look.w, look.h);
   }
 }
