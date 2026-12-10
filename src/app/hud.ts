@@ -8,6 +8,9 @@ export interface HudEntry {
   readonly team: Team;
 }
 
+/** Left to right; team 1 stays at the right edge. */
+const HUD_TEAM_ORDER: readonly Team[] = [0, 2, 3, 1];
+
 const SEAT_LABEL = { p1: 'P1', p2: 'P2', cpu: 'CPU' } as const;
 
 interface Card {
@@ -31,12 +34,14 @@ export class Hud {
   /** Builds one card per fighter (index = fighter id). Names are set as text, never as markup. */
   buildEntries(entries: readonly HudEntry[]): void {
     this.root.replaceChildren();
-    const teams = [0, 1].map((t) => {
+    const teams = new Map<Team, HTMLElement>();
+    for (const t of HUD_TEAM_ORDER) {
+      if (t > 1 && !entries.some((e) => e.team === t)) continue;
       const el = document.createElement('div');
       el.className = `hud-team team-${t}`;
       this.root.append(el);
-      return el;
-    });
+      teams.set(t, el);
+    }
     this.cards = entries.map((e, id) => {
       const root = document.createElement('div');
       root.className = 'hud-card';
@@ -57,7 +62,7 @@ export class Hud {
       const [hpBar, hp] = bar('hp');
       const [mpBar, mp] = bar('mp');
       root.append(name, hpBar, mpBar);
-      teams[e.team]?.append(root);
+      teams.get(e.team)?.append(root);
       return { root, hp, mp, lastHp: -1, lastMp: -1 };
     });
   }
