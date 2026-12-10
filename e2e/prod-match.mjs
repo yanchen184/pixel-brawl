@@ -1,5 +1,6 @@
 // Two real lobby accounts play one online 2v2 on production (two AI fill the empty seats), including a disconnect and reconnect.
-// Usage: node e2e/prod-match.mjs   (BASE_URL, LOBBY_URL and OUT_DIR override https://brawl.yanchen.app, https://game.yanchen.app and docs/screenshots/step2)
+// Usage: node e2e/prod-match.mjs   (BASE_URL, LOBBY_URL and OUT_DIR override https://brawl.yanchen.app, https://game.yanchen.app and docs/screenshots/step2;
+// MODE, STAGE, HOST_CHAR and GUEST_CHAR override 2v2, the room's default stage, the host's default character and suzu)
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -8,6 +9,10 @@ const BASE = process.env.BASE_URL ?? 'https://brawl.yanchen.app';
 const LOBBY = process.env.LOBBY_URL ?? 'https://game.yanchen.app';
 const OUT = process.env.OUT_DIR ?? 'docs/screenshots/step2';
 const password = process.env.LOBBY_TEST_PASSWORD ?? `Test-${randomUUID()}`;
+const MODE = process.env.MODE ?? '2v2';
+const STAGE = process.env.STAGE;
+const HOST_CHAR = process.env.HOST_CHAR;
+const GUEST_CHAR = process.env.GUEST_CHAR ?? 'suzu';
 const stamp = Date.now();
 
 const log = (msg) => console.log(`${new Date().toISOString()}  ${msg}`);
@@ -66,8 +71,10 @@ try {
 
   await guest.page.goto(`${BASE}/?test=1&room=${code}`);
   await until(() => guest.page.getByTestId('room-code').textContent(), (t) => t === code, 15_000, 'guest joined');
-  await host.page.getByTestId('room-mode-2v2').click();
-  await guest.page.getByTestId('room-char-suzu').click();
+  await host.page.getByTestId(`room-mode-${MODE}`).click();
+  if (STAGE) await host.page.getByTestId(`room-stage-${STAGE}`).click();
+  if (HOST_CHAR) await host.page.getByTestId(`room-char-${HOST_CHAR}`).click();
+  await guest.page.getByTestId(`room-char-${GUEST_CHAR}`).click();
   await guest.page.getByTestId('room-team-1').click();
   await until(() => host.page.locator('#room-teams').textContent(), (t) => t?.includes('正式測試訪客'), 10_000, 'guest nickname on host');
   await shot(host.page, 'room');
@@ -77,7 +84,9 @@ try {
   for (const p of [host.page, guest.page]) {
     await until(() => p.evaluate(() => window.__brawl?.screen()), (s) => s === 'online-play', 20_000, 'online-play');
   }
-  log('match started on both clients');
+  const started = await info(host.page);
+  if (started.mode !== MODE || (STAGE && started.stage !== STAGE)) throw new Error(`room started as ${started.mode} on ${started.stage}`);
+  log(`match started on both clients: ${started.mode} on ${started.stage}`);
   await host.page.waitForTimeout(2000);
   await shot(host.page, 'play');
   await shot(guest.page, 'play-guest');
