@@ -7,6 +7,8 @@ const DISABLED_ACTIONS: ReadonlySet<Action> = new Set<Action>(['hurt', 'guardStu
 const ATTACK_RANGE_X = 28;
 const ALIGN_Z = 6;
 const LOW_HP_RATIO = 0.3;
+/** Retreating only makes sense while the enemy is close enough to press; farther away it just stalls the match. */
+const RETREAT_RANGE_X = 120;
 
 type Dir = -1 | 1;
 
@@ -136,7 +138,8 @@ function planFor(s: GameState, f: Fighter, rng: StepRng): InputState[] {
   const t = nearestEnemy(s, f);
   if (!t) return [NO_INPUT];
   const c = CHARACTERS[f.charId];
-  const outmatched = f.hp < c.maxHp * LOW_HP_RATIO && t.hp > f.hp * 1.5;
+  const outmatched =
+    f.hp < c.maxHp * LOW_HP_RATIO && t.hp > f.hp * 1.5 && Math.abs(t.x - f.x) < RETREAT_RANGE_X;
   if (outmatched && rng.chance(0.4)) return retreatPlan(f, t, rng);
   const fromItem = itemPlan(s, f, t, rng);
   if (fromItem) return fromItem;

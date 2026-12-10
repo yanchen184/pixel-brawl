@@ -164,4 +164,52 @@ describe('match pace', () => {
     expect(median).toBeGreaterThanOrEqual(60);
     expect(median).toBeLessThanOrEqual(90);
   }, 60000);
+
+  it('a low-HP AI far from its target still closes in, so 2v2 with idle humans always ends', () => {
+    const worst = Array.from({ length: 30 }, (_, i) => {
+      let s = createGame({
+        seed: i + 1,
+        fighters: [
+          { charId: 'bram', team: 0, control: 'human' },
+          { charId: 'bram', team: 0, control: 'ai', level: 'normal' },
+          { charId: 'suzu', team: 1, control: 'human' },
+          { charId: 'bram', team: 1, control: 'ai', level: 'normal' },
+        ],
+      });
+      while (s.phase === 'fight' && s.tick < 60 * 300) s = step(s, {});
+      return s.tick / 60;
+    }).reduce((a, b) => Math.max(a, b), 0);
+    expect(worst).toBeLessThan(180);
+  }, 120000);
+});
+
+describe('touch 必 button input', () => {
+  const far = (): GameState => patch(place(place(duel(), 0, 200, 30, 1), 1, 600, 30, -1), 0, { mp: 100 });
+  const casts = (s: GameState, seq: readonly InputState[]): string[] => {
+    const out: string[] = [];
+    seq.reduce((acc, input) => {
+      const next = step(acc, { 0: input });
+      for (const e of next.events) if (e.type === 'cast' && e.fighter === 0) out.push(e.special);
+      return next;
+    }, s);
+    return out;
+  };
+
+  it('defend + right + attack pressed on one tick throws the wave', () => {
+    expect(casts(far(), [press({ defend: true, right: true, attack: true }), NO_INPUT, NO_INPUT])).toEqual(['wave']);
+  });
+
+  it('defend + up + attack pressed on one tick gives the rising attack', () => {
+    expect(casts(far(), [press({ defend: true, up: true, attack: true }), NO_INPUT, NO_INPUT])).toEqual(['rise']);
+  });
+});
+
+describe('difficulty selector', () => {
+  it('passes the menu level to every CPU seat and none to humans', async () => {
+    const { buildRoster } = await import('../src/app/roster');
+    const roster = buildRoster({ mode: '2v2', p1Char: 'bram', p2Char: 'suzu', p2: 'off', seed: 1, autoP1: false, level: 'hard' });
+    expect(roster.map((r) => r.setup.level)).toEqual([undefined, 'hard', 'hard', 'hard']);
+    const game = createGame({ seed: 1, fighters: roster.map((r) => r.setup) });
+    expect(game.fighters.map((f) => f.aiLevel)).toEqual(['normal', 'hard', 'hard', 'hard']);
+  });
 });

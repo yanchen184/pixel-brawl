@@ -10,21 +10,24 @@ import * as plasmaShot from 'pixelfx/fx/projectiles/plasma-shot';
 import * as poof from 'pixelfx/fx/spawn/poof';
 
 /** Effect names the game asks for. Each maps to one PixelFX module plus optional option overrides. */
-export type EffectName = 'hit' | 'hitStrong' | 'guard' | 'itemHit' | 'knockdown' | 'pickup' | 'spawn' | 'waveShock' | 'waveDisc' | 'waveEnd';
+export type EffectName = 'hit' | 'hitStrong' | 'hitSpecial' | 'guard' | 'itemHit' | 'knockdown' | 'pickup' | 'spawn' | 'waveShock' | 'waveDisc' | 'waveEnd';
 
 export interface EffectDef {
   readonly mod: FxModule;
   readonly options?: Readonly<Record<string, unknown>>;
-  /** Skipped entirely under prefers-reduced-motion. */
+  /** Swapped for `fallback` (or skipped when it has none) under reduced motion. */
   readonly heavy?: boolean;
+  readonly fallback?: EffectName;
 }
 
 const EARTH = ['#1d120a', '#4a2c14', '#80501f', '#b8792e', '#e8a94a', '#ffd88a', '#fff4d6'];
+const ARCANE = ['#1a0524', '#4a0f5c', '#8a1f9e', '#d23cd6', '#ff7ae8', '#ffc8f6', '#ffffff'];
 const WIND = ['#05201c', '#0d4a42', '#1b8070', '#36b8a0', '#7ae6c8', '#c8fff0', '#ffffff'];
 
 export const EFFECTS: Readonly<Record<EffectName, EffectDef>> = {
   hit: { mod: hitSpark as unknown as FxModule, options: { height: 0 } },
-  hitStrong: { mod: critHit as unknown as FxModule, options: { height: 0 }, heavy: true },
+  hitStrong: { mod: critHit as unknown as FxModule, options: { height: 0 }, heavy: true, fallback: 'hit' },
+  hitSpecial: { mod: critHit as unknown as FxModule, options: { height: 0, palette: ARCANE }, heavy: true, fallback: 'hit' },
   guard: { mod: parry as unknown as FxModule, options: { height: 0 } },
   itemHit: { mod: bluntHit as unknown as FxModule, options: { height: 0 } },
   knockdown: { mod: heavyLanding as unknown as FxModule, heavy: true },

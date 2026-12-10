@@ -30,6 +30,30 @@
 | 布拉姆・震地波／小鈴・星輪斬 | 防 → 前 → 攻 | 25 |
 | 布拉姆・破岩上勾／小鈴・旋風踢 | 防 → 上 → 攻 | 35 |
 
+## 打擊手感
+
+| 項目 | 數值 | 位置 |
+|------|------|------|
+| hit-stop（攻擊方與被打方同停） | 防禦 3／輕擊 4／道具 6／重擊 7／特殊招 8 tick | `src/logic/constants.ts:52` |
+| 擊退 | 輕擊只推開，每招 1.2～2.2 px/tick | `src/logic/characters.ts` |
+| 擊飛 | 基準 vx 2.4、vy 2.8；特殊招 ×1.25、致死 ×1.4、空中追打 ×0.75 | `src/logic/constants.ts:59` |
+| 起身無敵 | 30 tick | `src/logic/constants.ts:30` |
+| 受擊白閃 | 停格期間整隻畫白 | `src/render/renderer.ts:205` |
+| 畫面震動（只動繪製層） | 重擊 4、道具 3、落地 3、特殊招 6、KO 8 px，每幀 ×0.85 | `src/render/renderer.ts:17` |
+| 減弱震動 | `prefers-reduced-motion` 或選單「震動：減弱」→ ×0.3，重特效換輕量版 | `src/app/settings.ts` |
+| 打擊字 | 傷害數字、SMASH!、SPECIAL!、KO!、GUARD；0.7 秒上浮淡出，最多 12 個 | `src/render/popups.ts` |
+| 鏡頭 | 跟隨存活角色，縮放 1.2～1.8，角色最高約佔畫面 1/4；上方 22% 留給 HUD；背景兩層視差 | `src/render/camera.ts` |
+| 節奏 | 血量布拉姆 480、小鈴 400；普通電腦對打 1v1 中位數 60～90 秒 | `tests/feel.test.ts` |
+| 電腦難度 | 簡單／普通／困難，防禦反應率 0.15／0.4／0.65 | `src/logic/ai.ts:29` |
+| 音效 | Web Audio 即時合成（命中、重擊、格擋、特殊招、KO、撿道具），對戰上方 🔊 鈕靜音，記在 localStorage | `src/app/sound.ts` |
+| 觸控「必」鍵 | 放開 50 ms → 同時按住防＋方向＋攻 120 ms；搖桿左右為氣功波，置中或上推為上升攻擊 | `src/app/touch.ts:6` |
+
+截圖：`docs/screenshots/feel/`（`before-*` 改版前、`after-*` 改版後，桌機 1440×810 與手機橫向 844×390）。
+
+![打擊與白閃](docs/screenshots/feel/after-desktop-hit.png)
+
+17 秒 1v1 錄影（1440×810，AI 對 AI）：[docs/screenshots/feel/feel-demo-1v1.webm](docs/screenshots/feel/feel-demo-1v1.webm)
+
 ## 線上對戰
 
 1. 選單按「線上對戰（需登入）」，沒登入會導到 game.yanchen.app 大廳登入，登入後回到原畫面。單機不用登入。
@@ -94,7 +118,7 @@
 | `worker/` | Worker 路由、票證驗證、房間 Durable Object |
 | `tests/` | Vitest |
 | `e2e/` | Playwright |
-| `openspec/specs/` | 遊戲規則、操作、線上房間、同步、大廳登入規格 |
+| `openspec/specs/` | 遊戲規則、操作、打擊手感、線上房間、同步、大廳登入規格 |
 | `wrangler.toml` | Cloudflare Worker、Durable Object 與靜態資產設定（自訂網域，`workers_dev = false`） |
 
 ## 換美術
