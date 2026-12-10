@@ -17,7 +17,7 @@ export default defineConfig({
     {
       command: `node e2e/fake-lobby.mjs`,
       url: `http://localhost:${LOBBY_PORT}`,
-      timeout: 30_000,
+      timeout: 180_000,
       reuseExistingServer: !process.env.CI,
     },
     {

@@ -7,8 +7,17 @@ const SPECIAL_RELEASE_MS = 50;
 const SPECIAL_HOLD_MS = 120;
 const SPECIAL_KEYS: readonly InputKey[] = ['defend', 'up', 'down', 'left', 'right', 'attack'];
 
+type SpecialDir = 'left' | 'right' | 'up' | 'down';
+
+/** Direction the 必 button plays: a sideways stick wins, then a downward stick, otherwise up. */
+export function specialDir(stick: { readonly x: number; readonly y: number }): SpecialDir {
+  if (stick.x < -DIR_THRESHOLD) return 'left';
+  if (stick.x > DIR_THRESHOLD) return 'right';
+  return stick.y > DIR_THRESHOLD ? 'down' : 'up';
+}
+
 interface SpecialMacro {
-  readonly dir: 'left' | 'right' | 'up';
+  readonly dir: SpecialDir;
   readonly start: number;
 }
 
@@ -65,15 +74,13 @@ export class TouchControls {
   }
 
   /**
-   * 必 plays defend → direction → attack for the player. Stick left/right throws the wave toward it;
-   * a neutral or upward stick gives the rising attack.
+   * 必 plays defend → direction → attack for the player: stick left/right gives the forward special
+   * toward that side, down gives the down special, neutral or up gives the up special.
    */
   private bindSpecial(el: HTMLElement): void {
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      const x = this.stick.x;
-      const dir = x < -DIR_THRESHOLD ? 'left' : x > DIR_THRESHOLD ? 'right' : 'up';
-      this.macro = { dir, start: this.now() };
+      this.macro = { dir: specialDir(this.stick), start: this.now() };
       el.classList.add('is-down');
     });
     const up = (): void => el.classList.remove('is-down');

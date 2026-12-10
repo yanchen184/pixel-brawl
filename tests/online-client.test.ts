@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { myFighter, onlineResultText, seatLabels } from '../src/online/onlineController';
 import { parseRoomInput } from '../src/online/roomPanel';
 import type { RoomView, SeatView } from '../src/net/protocol';
+import type { Team } from '../src/logic';
 
-const seat = (playerId: string | null, team: 0 | 1, ai = playerId === null): SeatView => ({
+const seat = (playerId: string | null, team: Team, ai = playerId === null): SeatView => ({
   playerId,
   name: playerId ?? 'CPU',
   charId: 'bram',
@@ -16,6 +17,8 @@ const view = (over: Partial<RoomView>): RoomView => ({
   code: 'ABCD123456',
   phase: 'playing',
   mode: '2v2',
+  stage: 'pier',
+  friendlyFire: false,
   hostId: 'a',
   players: [
     { id: 'a', name: 'Ann', charId: 'bram', team: 0, connected: true },
@@ -42,6 +45,12 @@ describe('online client helpers', () => {
     expect(onlineResultText(view({ winner: 0 }), 'a').title).toBe('勝利！');
     expect(onlineResultText(view({ winner: 0 }), 'b').title).toBe('落敗');
     expect(onlineResultText(view({ winner: -1 }), 'a').title).toBe('平手');
+  });
+
+  it('names the last fighter standing in survival', () => {
+    const seats: SeatView[] = [seat('a', 0), seat('b', 1), { ...seat(null, 2), name: 'CPU 艾可' }, { ...seat(null, 3) }];
+    const v = view({ mode: 'survival', seats, winner: 2 });
+    expect(onlineResultText(v, 'a')).toEqual({ title: '落敗', sub: 'CPU 艾可獲勝，再來一局吧' });
   });
 });
 

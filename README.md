@@ -1,6 +1,6 @@
 # 像素格鬥 pixel-brawl
 
-原創 2.5D 像素亂鬥：1v1／2v2，電腦補空位，鍵盤同機雙人或手機觸控。線上版 https://brawl.yanchen.app/
+原創 2.5D 像素亂鬥：6 名角色、3 個場景、1v1／2v2／生存戰，電腦補空位，鍵盤同機雙人或手機觸控。線上版 https://brawl.yanchen.app/
 
 單機：鍵盤／觸控 → `src/app`（輸入、選單、HUD）→ `src/logic` 純 TS 模擬（60Hz、種子亂數）→ `src/render` + `src/effects`（Canvas 2D、PixelFX）
 
@@ -27,8 +27,46 @@
 |------|------|----|
 | 衝撞 | 跑步中按攻擊 | 0 |
 | 撿起／丟出道具 | 站在道具旁按攻擊；拿著再按攻擊丟出 | 0 |
-| 布拉姆・震地波／小鈴・星輪斬 | 防 → 前 → 攻 | 25 |
-| 布拉姆・破岩上勾／小鈴・旋風踢 | 防 → 上 → 攻 | 35 |
+| 特殊招（每名角色三招，見下表） | 防 → 前／上／下 → 攻 | 14～50 |
+
+## 角色
+
+| 角色 | 血量 | 防→前→攻 | 防→上→攻 | 防→下→攻 |
+|------|------|----------|----------|----------|
+| 岩拳 布拉姆 | 450 | 震地波（25）：沿地面前進的震波 | 破岩上勾（35）：把人打上天 | 落錘（30）：出手慢但很痛 |
+| 風鈴 小鈴 | 430 | 星輪斬（25）：高速飛行的星形刃 | 旋風踢（35）：出招快的上踢 | 滑步踢（20）：貼地滑行穿過腳下 |
+| 回音 艾可 | 435 | 連珠箭（14）：快速一箭 | 後躍踢（25）：踢開貼身對手再後翻 | 落雷球（35）：緩慢但沉重的雷球 |
+| 鐵臂 頓達 | 465 | 擒抱摔（30）：擋不住的摔技 | 升天摔（40）：抓起跳高再砸下 | 震地踏（25）：前後的人都會倒 |
+| 齒輪 叮可 | 420 | 發條鼠（20）：貼地跑、撞到就炸 | 彈簧跳（30）：把自己彈上天頂人 | 齒輪地雷（25）：半秒後啟動，踩到就倒 |
+| 青芽 佩兒 | 400 | 花瓣鏢（20）：旋轉花瓣 | 藤鞭旋（30）：旋身上揚 | 綠芽療癒（50）：替自己和附近隊友回血 |
+
+數值在 `src/logic/data/characters.ts`。括號內為 MP。
+
+## 場景、道具、模式
+
+| 場景 | 規則 |
+|------|------|
+| 夕陽碼頭（預設） | 平地，兩側圍欄 |
+| 斷崖吊台 | 中間斷開，只有來回擺渡的吊台能過；掉下去扣 60 血，從上方落回並無敵 90 tick |
+| 鑄鐵工廠 | 三個蒸氣孔輪流噴發，亮紅燈 70 tick 後噴 36 tick，碰到扣 40 血 |
+
+| 道具 | 用法 |
+|------|------|
+| 石塊、木箱 | 撿起丟出（22／36 傷害） |
+| 木棍、短刀 | 拿著揮擊（8／6 次後壞掉），也能丟 |
+| 肉包 | 撿起回 80 血 |
+
+| 模式 | 規則 |
+|------|------|
+| 1v1 | 一對一 |
+| 2v2 | 兩隊各兩人；選單或房主可開「隊友傷害」 |
+| 生存戰 | 四人各自為隊，最後站著的人獲勝 |
+
+場景、道具數值在 `src/logic/data/stages.ts`、`src/logic/data/items.ts`。截圖與錄影在 `docs/screenshots/content/`：
+
+![斷崖吊台生存戰](docs/screenshots/content/match-20s-frame.png)
+
+20 秒生存戰錄影（斷崖吊台，佩兒，AI 對 AI，1280×720）：[docs/screenshots/content/match-20s.mp4](docs/screenshots/content/match-20s.mp4)
 
 ## 打擊手感
 
@@ -58,7 +96,7 @@
 
 1. 選單按「線上對戰（需登入）」，沒登入會導到 game.yanchen.app 大廳登入，登入後回到原畫面。單機不用登入。
 2. 「建立房間」取得 10 碼房號，按「複製連結」把 `https://brawl.yanchen.app/?room=<房號>` 傳給朋友；朋友開連結或輸入房號加入。
-3. 房內每人選角色與隊伍，房主選 1v1／2v2 後按開始，空位由電腦補上。
+3. 房內每人選角色與隊伍；房主選模式（1v1／2v2／生存戰）、場景（三選一或隨機）與 2v2 的隊友傷害，按開始，空位由電腦補上。隨機場景在開打時由種子決定，所有人拿到同一個。
 4. 斷線 15 秒內重連回到同一名角色，超過由電腦接手。
 5. 結束後房主按「再來一場」回到同一個房間。
 
@@ -86,10 +124,11 @@
 
 | 指令 | 做什麼 |
 |------|--------|
-| `npm test` | Vitest 單元測試（碰撞、傷害、招式辨識、MP、無友傷、勝負、決定性、選單與參數） |
+| `npm test` | Vitest 單元測試（碰撞、傷害、招式辨識、MP、友傷開關、場景機關、道具、勝負、決定性、選單與參數；`tests/net/content-sync.test.ts` 用 6 角色 × 3 場景、生存戰、2v2 友傷跑伺服器與客戶端逐 tick 比對） |
 | `npx playwright install chromium` | 第一次跑 E2E 前安裝瀏覽器 |
-| `npm run test:e2e` | Playwright：單機 1v1、2v2 打到結算；線上雙人 2v2（含斷線重連、再戰）。會自動啟動 `e2e/fake-lobby.mjs`（假大廳，port 4319）與 `wrangler dev`（port 4317）。截圖存到 `docs/screenshots/step1/`、`docs/screenshots/step2/` |
+| `npm run test:e2e` | Playwright：單機 1v1、2v2 打到結算；線上雙人 2v2（含斷線重連、再戰）與線上生存戰（鑄鐵工廠）。會自動啟動 `e2e/fake-lobby.mjs`（假大廳，port 4319）與 `wrangler dev`（port 4317）。截圖存到 `docs/screenshots/step1/`、`docs/screenshots/step2/`、`docs/screenshots/content/` |
 | `node e2e/prod-match.mjs` | 正式環境驗收：在 game.yanchen.app 註冊兩個測試帳號，從大廳卡片點進 brawl.yanchen.app，兩人線上 2v2（電腦補兩席，含斷線重連）打到結算。截圖存成 `docs/screenshots/step2/prod-*.png`，帳號欄位已遮罩 |
+| `node e2e/record-match.mjs` | 先 `npm run build && npm run preview`，錄 20 秒生存戰影片到 `docs/screenshots/content/match-20s.webm`（`BASE_URL` 可改網址） |
 | `npm run build` | 型別檢查 + 產出 `dist/` |
 | `npm run deploy` | build → `dist/version.txt` 寫入目前 commit sha → `wrangler deploy` 到 brawl.yanchen.app |
 
@@ -102,7 +141,9 @@
 | `room=<房號>` | 直接加入該房間 |
 | `speed=1..16` | 每 1/60 秒跑幾個 tick |
 | `auto=1` | P1 也交給電腦 |
-| `start=1&mode=1v1\|2v2` | 跳過選單直接開打 |
+| `start=1&mode=1v1\|2v2\|survival` | 跳過選單直接開打 |
+| `stage=pier\|cliff\|foundry\|random` | 預選場景 |
+| `char=bram\|suzu\|eko\|gunda\|tink\|pell` | 預選 P1 角色 |
 | `seed=<整數>` | 固定亂數種子 |
 
 ## 東西放哪

@@ -1,5 +1,6 @@
 import { ROOM_CODE_PATTERN } from '../net/protocol';
-import type { Mode } from './roster';
+import { CHAR_IDS, STAGE_IDS, type CharId } from '../logic';
+import type { Mode, StageChoice } from './roster';
 
 export interface Params {
   /** Exposes `window.__brawl` for end-to-end tests. */
@@ -12,6 +13,9 @@ export interface Params {
   readonly start: boolean;
   readonly mode: Mode | null;
   readonly seed: number | null;
+  readonly stage: StageChoice | null;
+  /** Player 1's character. */
+  readonly char: CharId | null;
   /** Room code from a shared room link (`?room=CODE`). */
   readonly room: string | null;
   /** Opens the online screens (`?online=1`), e.g. after returning from the lobby login. */
@@ -30,6 +34,10 @@ function roomCode(raw: string | null): string | null {
   return ROOM_CODE_PATTERN.test(code) ? code : null;
 }
 
+function oneOf<T extends string>(raw: string | null, allowed: readonly T[]): T | null {
+  return allowed.find((v) => v === raw) ?? null;
+}
+
 /** Reads URL query parameters, ignoring invalid values. */
 export function readParams(search: string): Params {
   const q = new URLSearchParams(search);
@@ -40,8 +48,10 @@ export function readParams(search: string): Params {
     speed: speed === null ? 1 : Math.min(MAX_SPEED, Math.max(1, speed)),
     auto: q.get('auto') === '1',
     start: q.get('start') === '1',
-    mode: mode === '1v1' || mode === '2v2' ? mode : null,
+    mode: mode === '1v1' || mode === '2v2' || mode === 'survival' ? mode : null,
     seed: int(q.get('seed')),
+    stage: oneOf<StageChoice>(q.get('stage'), [...STAGE_IDS, 'random']),
+    char: oneOf<CharId>(q.get('char'), CHAR_IDS),
     room: roomCode(q.get('room')),
     online: q.get('online') === '1',
   };

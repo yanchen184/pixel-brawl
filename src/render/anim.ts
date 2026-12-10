@@ -14,6 +14,9 @@ function movePhase(m: MoveDef, t: number): number {
   return 2;
 }
 
+/** Ticks a weapon swing shows the wind-up frame. */
+const SWING_WINDUP = 5;
+
 const COMBO_ANIMS: readonly AnimName[] = ['punchA', 'punchB', 'kick'];
 
 function looping(anim: AnimName, f: Fighter, m: SheetManifest): FrameRef {
@@ -54,11 +57,17 @@ export function frameFor(f: Fighter, m: SheetManifest): FrameRef {
     case 'getup':
       return { anim: 'getup', frame: 0 };
     case 'cast':
-      return { anim: 'cast', frame: f.actionTick < c.wave.startup ? 0 : 1 };
+    {
+      const sp = f.special ? c.specials[f.special] : null;
+      const startup = sp && sp.kind !== 'rush' ? sp.startup : 0;
+      return { anim: 'cast', frame: f.actionTick < startup ? 0 : 1 };
+    }
     case 'rise':
       return { anim: 'rise', frame: 0 };
     case 'pickup':
       return { anim: 'pickup', frame: 0 };
+    case 'swing':
+      return { anim: 'throw', frame: f.actionTick < SWING_WINDUP ? 0 : 1 };
     case 'throw':
       return { anim: 'throw', frame: f.actionTick < THROW_RELEASE ? 0 : 1 };
   }

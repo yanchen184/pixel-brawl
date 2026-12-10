@@ -14,7 +14,7 @@
 
 #### Scenario: Online room stays in sync
 - **WHEN** 伺服器房間與客戶端預測用同一串輸入跑過含停格的命中
-- **THEN** 兩邊狀態相同（`tests/feel.test.ts:130`）
+- **THEN** 兩邊狀態相同（`tests/feel.test.ts:132`）
 
 ### Requirement: Knockback, launch and getup invulnerability
 輕擊 SHALL 只把對手推開（每招 `push`，約 1.2 到 2.2 px/tick）；重擊、道具 SHALL 以 `FALL_VX` 2.4、`FALL_VY` 2.8 擊倒；特殊招 SHALL 乘 1.25、擊倒致死乘 1.4、空中追打乘 0.75（`src/logic/constants.ts:59`）。起身後 SHALL 無敵 30 tick（`src/logic/constants.ts:30`）。
@@ -25,7 +25,7 @@
 
 #### Scenario: No hit during getup invulnerability
 - **WHEN** 角色剛起身 30 tick 內被攻擊
-- **THEN** 不受傷害（`tests/feel.test.ts:109`）
+- **THEN** 不受傷害（`tests/feel.test.ts:111`）
 
 ### Requirement: Hit flash, sparks and words
 被打方在停格期間 SHALL 畫成純白剪影（`src/render/renderer.ts:205`）。命中 SHALL 播 PixelFX 亮色火花並浮出傷害數字，重擊浮出「SMASH!」、特殊招發動時浮出「SPECIAL!」、擊倒致死浮出「KO!」；被防住 SHALL 改播格擋特效並浮出「GUARD」（`src/render/renderer.ts:60`）。字 SHALL 帶深色描邊，0.7 秒內上浮淡出，同時最多 12 個（`src/render/popups.ts:4`）。
@@ -49,7 +49,7 @@
 - **THEN** 角色高度佔畫面 17% 到 27%，頭頂在 HUD 卡片下緣之下，頁面無水平捲動（`e2e/feel.spec.ts`）
 
 ### Requirement: Match pace and AI difficulty
-角色血量為布拉姆 480、小鈴 400（`src/logic/characters.ts:79`）。普通難度電腦對電腦 1v1 SHALL 中位數 60 到 90 秒。電腦 SHALL 有簡單、普通、困難三級，差在被攻擊時的防禦反應率（0.15／0.4／0.65）、連擊上限與等待率（`src/logic/ai.ts:29`）；選單選的難度 SHALL 套用到所有電腦。血少的電腦只在敵人 120 px 內才後撤，2v2 中對手站著不動時比賽 MUST 會結束。
+角色血量為 400 到 465（布拉姆 450、小鈴 430、艾可 435、頓達 465、叮可 420、佩兒 400，`src/logic/data/characters.ts:46`、`src/logic/data/characters.ts:274`）。電腦對電腦時每名角色在所有場景的勝率 SHALL 介於 35% 到 65%（`tests/balance.test.ts:9`）。普通難度電腦對電腦 1v1 SHALL 中位數 60 到 90 秒。電腦 SHALL 有簡單、普通、困難三級，差在被攻擊時的防禦反應率（0.15／0.4／0.65）、連擊上限與等待率（`src/logic/ai.ts:39-41`）；選單選的難度 SHALL 套用到所有電腦。血少的電腦只在敵人 120 px 內才後撤，2v2 中對手站著不動時比賽 MUST 會結束。
 
 #### Scenario: 1v1 pace
 - **WHEN** 21 個種子各跑一場普通難度電腦對電腦 1v1
@@ -67,8 +67,8 @@
 - **THEN** 靜音鈕仍為按下狀態（`e2e/feel.spec.ts`）
 
 ### Requirement: Special move hint and touch button
-選單 SHALL 顯示特殊招輸入提示（防 → 前 → 攻）。輸入成功時 SHALL 浮出「SPECIAL!」並震動 6。觸控 SHALL 有「必」鍵：按下時先放開所有鍵 50 ms，再同時按住防、方向（搖桿推左或右為該方向的氣功波，置中或上推為上升攻擊）、攻 120 ms（`src/app/touch.ts:6`），邏輯 SHALL 把同一 tick 的防＋方向＋攻辨識為特殊招。
+選單 SHALL 顯示所選角色三招特殊招的名稱與輸入（防 → 前／上／下 → 攻）。輸入成功時 SHALL 浮出「SPECIAL!」並震動 6。觸控 SHALL 有「必」鍵：按下時先放開所有鍵 50 ms，再同時按住防、方向（搖桿推左或右為該方向的前招，下推為下招，置中或上推為上招，`src/app/touch.ts:12`）、攻 120 ms（`src/app/touch.ts:6`），邏輯 SHALL 把同一 tick 的防＋方向＋攻辨識為特殊招。
 
 #### Scenario: One-tick special from the touch button
 - **WHEN** 同一 tick 按下防＋右＋攻
-- **THEN** 發出朝右的氣功波；防＋上＋攻則為上升攻擊（`tests/feel.test.ts`）
+- **THEN** 發出朝右的前招；防＋上＋攻為上招；防＋下＋攻為下招（`tests/feel.test.ts`）

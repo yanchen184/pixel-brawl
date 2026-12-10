@@ -1,7 +1,12 @@
-import type { CharId, GameEvent, GameState, Team } from '../logic';
+import { CHAR_IDS, STAGE_IDS, type CharId, type GameEvent, type GameState, type StageId, type Team } from '../logic';
 import { MAX_INPUT_MASK, type Patch } from './codec';
 
-export type Mode = '1v1' | '2v2';
+/** `survival`: four fighters, each on its own team, last one standing wins. */
+export type Mode = '1v1' | '2v2' | 'survival';
+export const MODES: readonly Mode[] = ['1v1', '2v2', 'survival'];
+/** `random` is resolved from the match seed when the host starts. */
+export type StageChoice = StageId | 'random';
+export const STAGE_CHOICES: readonly StageChoice[] = [...STAGE_IDS, 'random'];
 export type RoomPhase = 'lobby' | 'playing' | 'result';
 
 export const MAX_PLAYERS = 4;
@@ -19,7 +24,7 @@ export const ROOM_CODE_LENGTH = 10;
 export const ROOM_CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const ROOM_CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{10}$/;
 export const NAME_MAX_LENGTH = 20;
-export const CHAR_CHOICES: readonly CharId[] = ['bram', 'suzu'];
+export const CHAR_CHOICES: readonly CharId[] = CHAR_IDS;
 
 export interface SeatView {
   readonly playerId: string | null;
@@ -42,6 +47,9 @@ export interface RoomView {
   readonly code: string;
   readonly phase: RoomPhase;
   readonly mode: Mode;
+  readonly stage: StageChoice;
+  /** Teammates can hit each other; only applies to 2v2. */
+  readonly friendlyFire: boolean;
   readonly hostId: string | null;
   readonly players: readonly PlayerView[];
   /** Fighter list of the current or last match (index = fighter id); empty before the first start. */
@@ -55,6 +63,7 @@ export type ClientMessage =
   | { readonly t: 'hello'; readonly ticket: string }
   | { readonly t: 'pick'; readonly charId?: CharId; readonly team?: Team }
   | { readonly t: 'mode'; readonly mode: Mode }
+  | { readonly t: 'rules'; readonly stage?: StageChoice; readonly friendlyFire?: boolean }
   | { readonly t: 'start' }
   | { readonly t: 'rematch' }
   | { readonly t: 'in'; readonly s: number; readonly k: readonly number[] }
@@ -85,6 +94,8 @@ const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'obj
 const hasOnly = (o: Record<string, unknown>, keys: readonly string[]): boolean => Object.keys(o).every((k) => keys.includes(k));
 
 const isChar = (x: unknown): x is CharId => typeof x === 'string' && (CHAR_CHOICES as readonly string[]).includes(x);
+const isStage = (x: unknown): x is StageChoice => typeof x === 'string' && (STAGE_CHOICES as readonly string[]).includes(x);
+const isMode = (x: unknown): x is Mode => typeof x === 'string' && (MODES as readonly string[]).includes(x);
 
 /** Parses and validates one raw WebSocket message. Returns null for anything malformed. */
 export function parseClientMessage(raw: unknown): ClientMessage | null {
@@ -102,12 +113,19 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
     case 'pick': {
       if (!hasOnly(m, ['t', 'charId', 'team'])) return null;
       if (m.charId !== undefined && !isChar(m.charId)) return null;
-      if (m.team !== undefined && m.team !== 0 && m.team !== 1) return null;
+      if (m.team !== undefined && !isInt(m.team, 0, 3)) return null;
       if (m.charId === undefined && m.team === undefined) return null;
       return { t: 'pick', charId: m.charId as CharId | undefined, team: m.team as Team | undefined };
     }
     case 'mode':
-      return hasOnly(m, ['t', 'mode']) && (m.mode === '1v1' || m.mode === '2v2') ? { t: 'mode', mode: m.mode } : null;
+      return hasOnly(m, ['t', 'mode']) && isMode(m.mode) ? { t: 'mode', mode: m.mode } : null;
+    case 'rules': {
+      if (!hasOnly(m, ['t', 'stage', 'friendlyFire'])) return null;
+      if (m.stage !== undefined && !isStage(m.stage)) return null;
+      if (m.friendlyFire !== undefined && typeof m.friendlyFire !== 'boolean') return null;
+      if (m.stage === undefined && m.friendlyFire === undefined) return null;
+      return { t: 'rules', stage: m.stage as StageChoice | undefined, friendlyFire: m.friendlyFire as boolean | undefined };
+    }
     case 'start':
     case 'rematch':
       return hasOnly(m, ['t']) ? { t: m.t } : null;

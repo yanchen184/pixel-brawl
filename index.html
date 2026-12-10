@@ -29,49 +29,68 @@
       </div>
 
       <section id="menu" class="overlay" data-testid="menu">
-        <div class="panel">
+        <div class="panel menu-panel">
           <h1>像素格鬥</h1>
-          <p class="sub">黃昏碼頭的 2.5D 像素亂鬥</p>
-          <div class="field">
-            <span class="label">模式</span>
-            <div class="seg" role="radiogroup" aria-label="模式">
-              <button type="button" role="radio" data-mode="1v1" data-testid="mode-1v1" aria-checked="true">1 對 1</button>
-              <button type="button" role="radio" data-mode="2v2" data-testid="mode-2v2" aria-checked="false">2 對 2</button>
+          <p class="sub">黃昏小鎮的 2.5D 像素亂鬥</p>
+          <div class="menu-body">
+            <div class="menu-col">
+              <div class="field">
+                <span class="label">模式</span>
+                <div class="seg" role="radiogroup" aria-label="模式" data-testid="mode">
+                  <button type="button" role="radio" data-mode="1v1" data-testid="mode-1v1" aria-checked="true">1 對 1</button>
+                  <button type="button" role="radio" data-mode="2v2" data-testid="mode-2v2" aria-checked="false">2 對 2</button>
+                  <button type="button" role="radio" data-mode="survival" data-testid="mode-survival" aria-checked="false">生存戰</button>
+                </div>
+              </div>
+              <div class="field">
+                <span class="label">場景</span>
+                <div class="seg seg-wrap" role="radiogroup" aria-label="場景" data-testid="stage" id="stage-pick"></div>
+                <p class="field-note" id="stage-desc" data-testid="stage-desc"></p>
+              </div>
+              <div class="field" id="ff-field" hidden>
+                <span class="label">友軍傷害</span>
+                <div class="seg" role="radiogroup" aria-label="友軍傷害" data-testid="friendly-fire">
+                  <button type="button" role="radio" data-ff="off" data-testid="ff-off" aria-checked="true">關閉</button>
+                  <button type="button" role="radio" data-ff="on" data-testid="ff-on" aria-checked="false">開啟</button>
+                </div>
+              </div>
+              <div class="field">
+                <span class="label">電腦難度</span>
+                <div class="seg" role="radiogroup" aria-label="電腦難度" data-testid="level">
+                  <button type="button" role="radio" data-level="easy" data-testid="level-easy" aria-checked="false">簡單</button>
+                  <button type="button" role="radio" data-level="normal" data-testid="level-normal" aria-checked="true">普通</button>
+                  <button type="button" role="radio" data-level="hard" data-testid="level-hard" aria-checked="false">困難</button>
+                </div>
+              </div>
+              <div class="field">
+                <span class="label">P2（同一台鍵盤）</span>
+                <div class="seg" role="radiogroup" aria-label="P2" data-testid="p2-slot">
+                  <button type="button" role="radio" data-p2="off" aria-checked="true">不參加</button>
+                  <button type="button" role="radio" data-p2="opponent" aria-checked="false">對手</button>
+                  <button type="button" role="radio" data-p2="teammate" aria-checked="false">隊友</button>
+                </div>
+              </div>
+              <div class="field" id="p2-char-field" hidden>
+                <span class="label">P2 角色</span>
+                <div class="seg seg-grid" role="radiogroup" aria-label="P2 角色" data-pick="p2"></div>
+              </div>
+              <div class="field">
+                <span class="label">畫面震動</span>
+                <div class="seg" role="radiogroup" aria-label="畫面震動" data-testid="shake">
+                  <button type="button" role="radio" data-shake="full" data-testid="shake-full" aria-checked="true">正常</button>
+                  <button type="button" role="radio" data-shake="reduced" data-testid="shake-reduced" aria-checked="false">減弱</button>
+                </div>
+              </div>
+              <p class="note" id="mode-note" data-testid="mode-note"></p>
+            </div>
+            <div class="menu-col">
+              <div class="field">
+                <span class="label">P1 角色</span>
+                <div class="seg seg-grid" role="radiogroup" aria-label="P1 角色" data-pick="p1"></div>
+              </div>
+              <article class="char-card" id="char-card" data-testid="char-card" aria-live="polite"></article>
             </div>
           </div>
-          <div class="field">
-            <span class="label">P1 角色</span>
-            <div class="seg" role="radiogroup" aria-label="P1 角色" data-pick="p1"></div>
-          </div>
-          <p class="special-hint" id="special-hint" data-testid="special-hint"></p>
-          <div class="field">
-            <span class="label">電腦難度</span>
-            <div class="seg" role="radiogroup" aria-label="電腦難度" data-testid="level">
-              <button type="button" role="radio" data-level="easy" data-testid="level-easy" aria-checked="false">簡單</button>
-              <button type="button" role="radio" data-level="normal" data-testid="level-normal" aria-checked="true">普通</button>
-              <button type="button" role="radio" data-level="hard" data-testid="level-hard" aria-checked="false">困難</button>
-            </div>
-          </div>
-          <div class="field">
-            <span class="label">P2（同一台鍵盤）</span>
-            <div class="seg" role="radiogroup" aria-label="P2" data-testid="p2-slot">
-              <button type="button" role="radio" data-p2="off" aria-checked="true">不參加</button>
-              <button type="button" role="radio" data-p2="opponent" aria-checked="false">對手</button>
-              <button type="button" role="radio" data-p2="teammate" aria-checked="false">隊友</button>
-            </div>
-          </div>
-          <div class="field" id="p2-char-field" hidden>
-            <span class="label">P2 角色</span>
-            <div class="seg" role="radiogroup" aria-label="P2 角色" data-pick="p2"></div>
-          </div>
-          <div class="field">
-            <span class="label">畫面震動</span>
-            <div class="seg" role="radiogroup" aria-label="畫面震動" data-testid="shake">
-              <button type="button" role="radio" data-shake="full" data-testid="shake-full" aria-checked="true">正常</button>
-              <button type="button" role="radio" data-shake="reduced" data-testid="shake-reduced" aria-checked="false">減弱</button>
-            </div>
-          </div>
-          <p class="note">空位由電腦補上，同隊不會互相傷害。</p>
           <div class="actions">
             <button type="button" class="btn primary" id="btn-start" data-testid="start">開打</button>
             <button type="button" class="btn" id="btn-help" data-testid="help">操作與招式</button>
@@ -106,8 +125,10 @@
             <div class="room-teams" id="room-teams"></div>
             <div class="room-controls">
               <div class="field"><span class="label">模式（房主決定）</span><div class="seg" role="radiogroup" aria-label="模式" id="room-mode"></div></div>
-              <div class="field"><span class="label">角色</span><div class="seg" role="radiogroup" aria-label="角色" id="room-char"></div></div>
-              <div class="field"><span class="label">隊伍</span><div class="seg" role="radiogroup" aria-label="隊伍" id="room-team"></div></div>
+              <div class="field"><span class="label">場景（房主決定）</span><div class="seg seg-wrap" role="radiogroup" aria-label="場景" id="room-stage"></div></div>
+              <div class="field" id="room-ff-field"><span class="label">隊友傷害（房主決定）</span><div class="seg" role="radiogroup" aria-label="隊友傷害" id="room-ff"></div></div>
+              <div class="field"><span class="label">角色</span><div class="seg seg-grid" role="radiogroup" aria-label="角色" id="room-char"></div></div>
+              <div class="field"><span class="label">隊伍</span><div class="seg seg-team" role="radiogroup" aria-label="隊伍" id="room-team"></div></div>
             </div>
             <div class="actions">
               <button type="button" class="btn primary" id="btn-room-start" data-testid="room-start">開打</button>

@@ -85,7 +85,7 @@ describe('hit-stop', () => {
 describe('knockback and launch', () => {
   it('a light hit pushes the target by the move push', () => {
     const { state } = firstHitTick(ready(), [...jabInput, ...Array<InputState>(12).fill(NO_INPUT)]);
-    expect(state.fighters[1].vx).toBe(CHARACTERS.bram.combo[0].push);
+    expect(state.fighters[1].vx).toBeCloseTo(CHARACTERS.bram.combo[0].push / CHARACTERS[state.fighters[1].charId].weight);
     expect(state.fighters[1].action).toBe('hurt');
   });
 
@@ -99,10 +99,11 @@ describe('knockback and launch', () => {
     const special = launch(200, true);
     const ko = launch(5, false);
     expect(normal.action).toBe('fall');
-    expect(normal.vx).toBeCloseTo(FALL_VX);
-    expect(normal.vy).toBeCloseTo(FALL_VY);
-    expect(special.vx).toBeCloseTo(FALL_VX * LAUNCH_SPECIAL);
-    expect(ko.vy).toBeCloseTo(FALL_VY * LAUNCH_KO);
+    const w = CHARACTERS[normal.charId].weight;
+    expect(normal.vx).toBeCloseTo(FALL_VX / w);
+    expect(normal.vy).toBeCloseTo(FALL_VY / w);
+    expect(special.vx).toBeCloseTo((FALL_VX * LAUNCH_SPECIAL) / w);
+    expect(ko.vy).toBeCloseTo((FALL_VY * LAUNCH_KO) / w);
   });
 });
 
@@ -196,11 +197,26 @@ describe('touch 必 button input', () => {
   };
 
   it('defend + right + attack pressed on one tick throws the wave', () => {
-    expect(casts(far(), [press({ defend: true, right: true, attack: true }), NO_INPUT, NO_INPUT])).toEqual(['wave']);
+    expect(casts(far(), [press({ defend: true, right: true, attack: true }), NO_INPUT, NO_INPUT])).toEqual(['forward']);
   });
 
   it('defend + up + attack pressed on one tick gives the rising attack', () => {
-    expect(casts(far(), [press({ defend: true, up: true, attack: true }), NO_INPUT, NO_INPUT])).toEqual(['rise']);
+    expect(casts(far(), [press({ defend: true, up: true, attack: true }), NO_INPUT, NO_INPUT])).toEqual(['up']);
+  });
+
+  it('defend + down + attack pressed on one tick gives the down special', () => {
+    expect(casts(far(), [press({ defend: true, down: true, attack: true }), NO_INPUT, NO_INPUT])).toEqual(['down']);
+  });
+
+  it('the stick picks the direction: sideways first, then down, otherwise up', async () => {
+    const { specialDir } = await import('../src/app/touch');
+    expect([{ x: -1, y: 1 }, { x: 0.9, y: 0 }, { x: 0.1, y: 0.8 }, { x: 0, y: 0 }, { x: 0, y: -0.9 }].map(specialDir)).toEqual([
+      'left',
+      'right',
+      'down',
+      'up',
+      'up',
+    ]);
   });
 });
 

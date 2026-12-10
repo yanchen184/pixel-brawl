@@ -1,6 +1,14 @@
-import { CHARACTERS, CHAR_IDS, type AiLevel, type CharId } from '../logic';
-import type { Mode, P2Slot } from './roster';
+import { CHARACTERS, CHAR_IDS, SPECIAL_IDS, STAGES, STAGE_IDS, type AiLevel, type CharId, type SpecialId } from '../logic';
+import type { Mode, P2Slot, StageChoice } from './roster';
 import { isShakeReduced, setShakeReduced } from './settings';
+
+const SPECIAL_KEY_LABEL: Readonly<Record<SpecialId, string>> = { forward: '前', up: '上', down: '下' };
+
+const MODE_NOTE: Readonly<Record<Mode, string>> = {
+  '1v1': '空位由電腦補上。',
+  '2v2': '空位由電腦補上，友軍傷害預設關閉。',
+  survival: '四人各自一隊，打到只剩最後一人。',
+};
 
 export interface MenuChoice {
   readonly mode: Mode;
@@ -8,6 +16,8 @@ export interface MenuChoice {
   readonly p2Char: CharId;
   readonly p2: P2Slot;
   readonly level: AiLevel;
+  readonly stage: StageChoice;
+  readonly friendlyFire: boolean;
 }
 
 const $ = <T extends HTMLElement>(root: ParentNode, sel: string): T => {
@@ -16,33 +26,52 @@ const $ = <T extends HTMLElement>(root: ParentNode, sel: string): T => {
   return el;
 };
 
+/** The given name without the nickname ("岩拳 布拉姆" → "布拉姆"). */
+export function shortName(id: CharId): string {
+  const parts = CHARACTERS[id].name.split(' ');
+  return parts[parts.length - 1];
+}
+
 /** Marks one radio button in a segmented control as checked. */
 function check(group: HTMLElement, btn: HTMLElement): void {
   for (const b of group.querySelectorAll('[role="radio"]')) b.setAttribute('aria-checked', String(b === btn));
 }
 
-function fillCharPicker(group: HTMLElement, who: string): void {
-  group.replaceChildren(
-    ...CHAR_IDS.map((id, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('role', 'radio');
-      b.dataset.char = id;
-      b.dataset.testid = `${who}-char-${id}`;
-      b.setAttribute('aria-checked', String(i === (who === 'p1' ? 0 : 1)));
-      b.textContent = CHARACTERS[id].name;
-      return b;
-    }),
-  );
+function radio(label: string, checked: boolean, data: Record<string, string>): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.setAttribute('role', 'radio');
+  b.setAttribute('aria-checked', String(checked));
+  Object.assign(b.dataset, data);
+  b.textContent = label;
+  return b;
+}
+
+function fillCharPicker(group: HTMLElement, who: string, initial: CharId): void {
+  group.replaceChildren(...CHAR_IDS.map((id) => radio(shortName(id), id === initial, { char: id, testid: `${who}-char-${id}` })));
+}
+
+function fillStagePicker(group: HTMLElement): void {
+  const options: { id: StageChoice; label: string }[] = [{ id: 'random', label: '隨機' }, ...STAGE_IDS.map((id) => ({ id, label: STAGES[id].name }))];
+  group.replaceChildren(...options.map((o, i) => radio(o.label, i === 0, { stage: o.id, testid: `stage-${o.id}` })));
 }
 
 /** Reads and updates the main menu's segmented controls. */
 export class Menu {
-  private choice: MenuChoice = { mode: '1v1', p1Char: 'bram', p2Char: 'suzu', p2: 'off', level: 'normal' };
+  private choice: MenuChoice = {
+    mode: '1v1',
+    p1Char: 'bram',
+    p2Char: 'suzu',
+    p2: 'off',
+    level: 'normal',
+    stage: 'random',
+    friendlyFire: false,
+  };
 
   constructor(private readonly root: HTMLElement) {
-    fillCharPicker($(root, '[data-pick="p1"]'), 'p1');
-    fillCharPicker($(root, '[data-pick="p2"]'), 'p2');
+    fillCharPicker($(root, '[data-pick="p1"]'), 'p1', this.choice.p1Char);
+    fillCharPicker($(root, '[data-pick="p2"]'), 'p2', this.choice.p2Char);
+    fillStagePicker($(root, '#stage-pick'));
     check($(root, '[data-testid="shake"]'), $(root, `[data-shake="${isShakeReduced() ? 'reduced' : 'full'}"]`));
     root.addEventListener('click', (e) => this.onClick(e));
   }
@@ -50,32 +79,39 @@ export class Menu {
   private onClick(e: Event): void {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[role="radio"]');
     const group = btn?.parentElement;
-    if (!btn || !group) return;
+    if (!btn || !group || btn.hasAttribute('disabled')) return;
     check(group, btn);
     const d = btn.dataset;
     if (d.mode) this.choice = { ...this.choice, mode: d.mode as Mode };
     if (d.p2) this.choice = { ...this.choice, p2: d.p2 as P2Slot };
     if (d.shake) setShakeReduced(d.shake === 'reduced');
     if (d.level) this.choice = { ...this.choice, level: d.level as AiLevel };
+    if (d.stage) this.choice = { ...this.choice, stage: d.stage as StageChoice };
+    if (d.ff) this.choice = { ...this.choice, friendlyFire: d.ff === 'on' };
     if (d.char && group.dataset.pick === 'p1') this.choice = { ...this.choice, p1Char: d.char as CharId };
     if (d.char && group.dataset.pick === 'p2') this.choice = { ...this.choice, p2Char: d.char as CharId };
     this.syncVisibility();
   }
 
   private syncVisibility(): void {
-    const mateBtn = $(this.root, '[data-p2="teammate"]');
-    mateBtn.toggleAttribute('disabled', this.choice.mode === '1v1');
-    if (this.choice.mode === '1v1' && this.choice.p2 === 'teammate') {
+    const teams = this.choice.mode === '2v2';
+    $(this.root, '[data-p2="teammate"]').toggleAttribute('disabled', !teams);
+    if (!teams && this.choice.p2 === 'teammate') {
       this.choice = { ...this.choice, p2: 'off' };
       check($(this.root, '[data-testid="p2-slot"]'), $(this.root, '[data-p2="off"]'));
     }
     $(this.root, '#p2-char-field').hidden = this.choice.p2 === 'off';
-    renderSpecialHint($(this.root, '#special-hint'), this.choice.p1Char);
+    $(this.root, '#ff-field').hidden = !teams;
+    $(this.root, '#mode-note').textContent = MODE_NOTE[this.choice.mode];
+    const stage = this.choice.stage;
+    $(this.root, '#stage-desc').textContent = stage === 'random' ? '每局從三個場景隨機挑一個' : STAGES[stage].desc;
+    renderCharCard($(this.root, '#char-card'), this.choice.p1Char);
   }
 
-  /** Selects a mode programmatically (used by URL parameters). */
-  setMode(mode: Mode): void {
-    $<HTMLElement>(this.root, `[data-mode="${mode}"]`).click();
+  /** Selects an option programmatically (used by URL parameters). */
+  select(attr: 'mode' | 'stage' | 'char', value: string): void {
+    const scope = attr === 'char' ? '[data-pick="p1"] ' : '';
+    this.root.querySelector<HTMLElement>(`${scope}[data-${attr}="${value}"]`)?.click();
   }
 
   get value(): MenuChoice {
@@ -87,41 +123,90 @@ export class Menu {
   }
 }
 
-/** Input text for a character's two specials, shared by the menu hint and the move list. */
+/** Input text for a character's specials, shared by the character card and the move list. */
 export function specialInputs(id: CharId): readonly (readonly [string, string])[] {
   const c = CHARACTERS[id];
-  return [
-    [c.wave.label, `防 → 前 → 攻（MP ${c.wave.cost}）`],
-    [c.rise.label, `防 → 上 → 攻（MP ${c.rise.cost}）`],
-  ];
+  return SPECIAL_IDS.map((sid) => [c.specials[sid].label, `防 → ${SPECIAL_KEY_LABEL[sid]} → 攻（MP ${c.specials[sid].cost}）`] as const);
 }
 
-/** Shows the picked character's specials under the character picker. */
-function renderSpecialHint(el: HTMLElement, id: CharId): void {
-  el.replaceChildren(
-    ...specialInputs(id).map(([name, how]) => {
-      const span = document.createElement('span');
-      const b = document.createElement('b');
-      b.textContent = name;
-      span.append(b, ` ${how}`);
-      return span;
-    }),
-  );
+type Stat = 'hp' | 'speed' | 'weight';
+
+const STAT_VALUE: Readonly<Record<Stat, (id: CharId) => number>> = {
+  hp: (id) => CHARACTERS[id].maxHp,
+  speed: (id) => CHARACTERS[id].runX,
+  weight: (id) => CHARACTERS[id].weight,
+};
+
+const STAT_LABEL: Readonly<Record<Stat, string>> = { hp: '體力', speed: '速度', weight: '重量' };
+
+/** 1–5 rating of a stat relative to the lowest and highest in the roster. */
+export function statRating(stat: Stat, id: CharId): number {
+  const values = CHAR_IDS.map(STAT_VALUE[stat]);
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  return hi === lo ? 3 : 1 + Math.round(((STAT_VALUE[stat](id) - lo) / (hi - lo)) * 4);
 }
 
-/** Fills the move list from the character data. */
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function statRow(stat: Stat, id: CharId): HTMLElement {
+  const row = el('div', 'stat');
+  const rating = statRating(stat, id);
+  const pips = el('span', 'pips');
+  pips.setAttribute('aria-label', `${STAT_LABEL[stat]} ${rating} / 5`);
+  for (let i = 1; i <= 5; i++) pips.append(el('i', i <= rating ? 'on' : ''));
+  row.append(el('span', 'stat-name', STAT_LABEL[stat]), pips);
+  return row;
+}
+
+function moveRow(name: string, how: string, desc = ''): HTMLElement {
+  const li = el('li', '');
+  li.append(el('b', '', name), el('span', 'how', how));
+  if (desc) li.append(el('span', 'desc', desc));
+  return li;
+}
+
+/** Fills the character card: style, intro, stats and full move list. Text only, no markup from data. */
+export function renderCharCard(card: HTMLElement, id: CharId): void {
+  const c = CHARACTERS[id];
+  const head = el('header', 'char-head');
+  head.append(el('h2', '', c.name), el('span', 'char-style', c.style));
+  const stats = el('div', 'stats');
+  stats.append(statRow('hp', id), statRow('speed', id), statRow('weight', id));
+  const basics = el('ul', 'moves');
+  basics.append(moveRow('三連擊', '攻 → 攻 → 攻'), moveRow('跑步攻擊', '跑步中按攻'), moveRow('跳躍攻擊', '跳起後按攻'));
+  const specials = el('ul', 'moves specials');
+  specials.dataset.testid = 'special-hint';
+  specials.append(...SPECIAL_IDS.map((sid, i) => moveRow(c.specials[sid].label, specialInputs(id)[i][1], c.specials[sid].desc)));
+  card.dataset.char = id;
+  card.replaceChildren(head, el('p', 'char-title', c.title), stats, basics, specials);
+}
+
+/** Fills the help screen's move list from the character data. */
 export function renderMoveList(list: HTMLElement): void {
   const common = [
     ['跑步', '左或右連按兩下'],
     ['三連擊', '連按攻擊'],
-    ['衝撞', '跑步中按攻擊'],
-    ['撿起／丟出', '站在道具旁按攻擊撿起，再按攻擊丟出'],
+    ['跑步攻擊', '跑步中按攻擊'],
+    ['跳躍攻擊', '跳起後按攻擊'],
+    ['撿道具', '站在道具旁按攻擊；包子撿到就回血'],
+    ['丟出', '拿著石頭或木箱按攻擊；拿著木棍或小刀按下＋攻擊'],
+    ['揮武器', '拿著木棍或小刀按攻擊，用到次數會壞掉'],
   ];
-  const specials = CHAR_IDS.flatMap((id) => specialInputs(id).map(([name, how]) => [`${CHARACTERS[id].name}・${name}`, how]));
+  const specials = CHAR_IDS.flatMap((id) => specialInputs(id).map(([name, how]) => [`${shortName(id)}・${name}`, how]));
   list.replaceChildren(
     ...[...common, ...specials].map(([name, how]) => {
       const li = document.createElement('li');
-      li.innerHTML = `<b>${name}</b><span>${how}</span>`;
+      const b = document.createElement('b');
+      const span = document.createElement('span');
+      b.textContent = name;
+      span.textContent = how;
+      li.append(b, span);
       return li;
     }),
   );

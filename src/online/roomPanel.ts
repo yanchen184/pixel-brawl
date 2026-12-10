@@ -1,7 +1,10 @@
-import { CHARACTERS, type CharId, type Team } from '../logic';
+import { CHARACTERS, STAGES, type CharId, type Team } from '../logic';
 import { TEAM_NAMES } from '../app/result';
-import { CHAR_CHOICES, ROOM_CODE_LENGTH, type Mode, type RoomView } from '../net/protocol';
-import { teamSize } from '../net/room';
+import { CHAR_CHOICES, MODES, ROOM_CODE_LENGTH, STAGE_CHOICES, type Mode, type RoomView, type StageChoice } from '../net/protocol';
+import { teamSize, teamsOf } from '../net/room';
+
+const MODE_LABELS: Readonly<Record<Mode, string>> = { '1v1': '1 對 1', '2v2': '2 對 2', survival: '生存戰' };
+const stageLabel = (c: StageChoice): string => (c === 'random' ? '隨機' : STAGES[c].name);
 
 export type PanelView = 'loading' | 'login' | 'entry' | 'room';
 
@@ -9,6 +12,7 @@ export interface PanelActions {
   readonly create: () => void;
   readonly join: (code: string) => void;
   readonly mode: (mode: Mode) => void;
+  readonly rules: (rules: { stage?: StageChoice; friendlyFire?: boolean }) => void;
   readonly pick: (choice: { charId?: CharId; team?: Team }) => void;
   readonly start: () => void;
   readonly back: () => void;
@@ -73,7 +77,15 @@ export class RoomPanel {
     $(root, '#btn-copy').addEventListener('click', () => void this.copyLink());
     $(root, '#room-mode').addEventListener('click', (e) => {
       const m = (e.target as HTMLElement).closest<HTMLElement>('[data-room-mode]')?.dataset.roomMode;
-      if (m === '1v1' || m === '2v2') actions.mode(m);
+      if ((MODES as readonly string[]).includes(m ?? '')) actions.mode(m as Mode);
+    });
+    $(root, '#room-stage').addEventListener('click', (e) => {
+      const c = (e.target as HTMLElement).closest<HTMLElement>('[data-stage]')?.dataset.stage;
+      if ((STAGE_CHOICES as readonly string[]).includes(c ?? '')) actions.rules({ stage: c as StageChoice });
+    });
+    $(root, '#room-ff').addEventListener('click', (e) => {
+      const v = (e.target as HTMLElement).closest<HTMLElement>('[data-ff]')?.dataset.ff;
+      if (v === 'on' || v === 'off') actions.rules({ friendlyFire: v === 'on' });
     });
     $(root, '#room-char').addEventListener('click', (e) => {
       const c = (e.target as HTMLElement).closest<HTMLElement>('[data-char]')?.dataset.char;
@@ -81,7 +93,7 @@ export class RoomPanel {
     });
     $(root, '#room-team').addEventListener('click', (e) => {
       const t = (e.target as HTMLElement).closest<HTMLElement>('[data-team]')?.dataset.team;
-      if (t === '0' || t === '1') actions.pick({ team: Number(t) as Team });
+      if (t !== undefined && /^[0-3]$/.test(t)) actions.pick({ team: Number(t) as Team });
     });
   }
 
@@ -112,17 +124,24 @@ export class RoomPanel {
     const isHost = view.hostId === you;
     $(this.root, '#room-code').textContent = view.code;
     $(this.root, '#room-mode').replaceChildren(
-      ...(['1v1', '2v2'] as const).map((m) =>
-        radio(m === '1v1' ? '1 對 1' : '2 對 2', view.mode === m, { roomMode: m, testid: `room-mode-${m}` }, !isHost),
-      ),
+      ...MODES.map((m) => radio(MODE_LABELS[m], view.mode === m, { roomMode: m, testid: `room-mode-${m}` }, !isHost)),
+    );
+    $(this.root, '#room-stage').replaceChildren(
+      ...STAGE_CHOICES.map((c) => radio(stageLabel(c), view.stage === c, { stage: c, testid: `room-stage-${c}` }, !isHost)),
+    );
+    $(this.root, '#room-ff-field').hidden = view.mode !== '2v2';
+    $(this.root, '#room-ff').replaceChildren(
+      ...(['off', 'on'] as const).map((v) => radio(v === 'on' ? '開' : '關', view.friendlyFire === (v === 'on'), { ff: v, testid: `room-ff-${v}` }, !isHost)),
     );
     $(this.root, '#room-char').replaceChildren(
       ...CHAR_CHOICES.map((c) => radio(CHARACTERS[c].name, me?.charId === c, { char: c, testid: `room-char-${c}` })),
     );
     $(this.root, '#room-team').replaceChildren(
-      ...([0, 1] as const).map((t) => radio(TEAM_NAMES[t], me?.team === t, { team: String(t), testid: `room-team-${t}` })),
+      ...teamsOf(view.mode).map((t) => radio(TEAM_NAMES[t], me?.team === t, { team: String(t), testid: `room-team-${t}` })),
     );
-    $(this.root, '#room-teams').replaceChildren(...([0, 1] as const).map((t) => this.teamColumn(view, t)));
+    const teams = $(this.root, '#room-teams');
+    teams.classList.toggle('is-survival', view.mode === 'survival');
+    teams.replaceChildren(...teamsOf(view.mode).map((t) => this.teamColumn(view, t)));
     const start = $<HTMLButtonElement>(this.root, '#btn-room-start');
     start.hidden = !isHost;
     $(this.root, '#room-wait').hidden = isHost;

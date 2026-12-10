@@ -1,5 +1,8 @@
-import { CHARACTERS, moveTotal } from './characters';
-import { setAction } from './combat';
+import { CHARACTERS, moveTotal, type HealSpecial, type ProjectileSpecial } from './characters';
+import { heldWeapon, isAirborne, setAction } from './combat';
+import { ITEM_DEFS } from './data/items';
+import { RINGOUT_Y, STAGES } from './data/stages';
+import { ferryDelta, hasFloor, onFerry, ringOut } from './stage';
 import {
   DEPTH,
   DOWN_TICKS,
@@ -54,26 +57,45 @@ function nearbyGroundItem(s: GameState, f: Fighter): number | null {
 function trySpecial(s: GameState, f: Fighter): boolean {
   const match = detectSpecial(f.presses, s.tick, f.facing);
   if (!match) return false;
-  const c = CHARACTERS[f.charId];
-  const cost = match.special === 'wave' ? c.wave.cost : c.rise.cost;
-  if (f.mp < cost) return false;
-  f.mp -= cost;
+  const sp = CHARACTERS[f.charId].specials[match.special];
+  if (f.mp < sp.cost) return false;
+  f.mp -= sp.cost;
   f.facing = match.facing;
   f.running = false;
   f.presses = [];
+  f.special = match.special;
   s.events.push({ type: 'cast', x: f.x, z: f.z, y: f.y + 20, special: match.special, fighter: f.id });
-  if (match.special === 'wave') {
+  f.vz = 0;
+  if (sp.kind !== 'rush') {
     setAction(f, 'cast');
     f.vx = 0;
-    f.vz = 0;
     return true;
   }
   setAction(f, 'rise');
-  f.vy = c.rise.vy;
-  f.vx = f.facing * c.rise.vx;
-  f.vz = 0;
-  f.y = Math.max(f.y, 0.01);
+  f.vy = sp.vy;
+  f.vx = f.facing * sp.vx;
+  if (sp.vy > 0) f.y = Math.max(f.y, 0.01);
   return true;
+}
+
+function pickUp(s: GameState, f: Fighter, itemId: number): void {
+  const item = s.items.find((i) => i.id === itemId);
+  if (!item) return;
+  setAction(f, 'pickup');
+  f.vx = 0;
+  s.events.push({ type: 'pickup', x: item.x, z: item.z, y: 6, target: f.id });
+  const def = ITEM_DEFS[item.kind];
+  if (def.use === 'heal') {
+    const amount = Math.min(CHARACTERS[f.charId].maxHp - f.hp, def.heal);
+    f.hp += amount;
+    s.items = s.items.filter((i) => i.id !== item.id);
+    s.events.push({ type: 'heal', x: f.x, z: f.z, y: f.y + 40, amount, target: f.id });
+    return;
+  }
+  item.state = 'held';
+  item.owner = f.id;
+  item.team = f.team;
+  f.holding = item.id;
 }
 
 function startAttack(s: GameState, f: Fighter, input: InputState): void {
@@ -82,23 +104,18 @@ function startAttack(s: GameState, f: Fighter, input: InputState): void {
   if (h !== 0) f.facing = h;
   f.vz = 0;
   if (f.holding !== null) {
-    setAction(f, 'throw');
     f.vx = 0;
+    if (heldWeapon(s, f) && !input.down) {
+      startSwing(s, f);
+      return;
+    }
+    setAction(f, 'throw');
     return;
   }
   const itemId = nearbyGroundItem(s, f);
   if (itemId !== null) {
-    const item = s.items.find((i) => i.id === itemId);
-    if (item) {
-      item.state = 'held';
-      item.owner = f.id;
-      item.team = f.team;
-      f.holding = item.id;
-      setAction(f, 'pickup');
-      f.vx = 0;
-      s.events.push({ type: 'pickup', x: item.x, z: item.z, y: 6, target: f.id });
-      return;
-    }
+    pickUp(s, f, itemId);
+    return;
   }
   if (f.running) {
     setAction(f, 'dash');
@@ -177,6 +194,24 @@ function updateAttack(f: Fighter, keys: readonly InputKey[]): void {
   setAction(f, 'idle');
 }
 
+function startSwing(s: GameState, f: Fighter): void {
+  const item = s.items.find((i) => i.id === f.holding);
+  if (!item) return;
+  item.uses -= 1;
+  setAction(f, 'swing');
+  s.events.push({ type: 'swing', x: f.x, z: f.z, y: f.y + 24, fighter: f.id });
+}
+
+/** Ends a swing; a weapon with no uses left breaks. */
+function endSwing(s: GameState, f: Fighter): void {
+  setAction(f, 'idle');
+  const item = s.items.find((i) => i.id === f.holding);
+  if (!item || item.uses > 0) return;
+  f.holding = null;
+  s.items = s.items.filter((i) => i.id !== item.id);
+  s.events.push({ type: 'weaponBreak', x: item.x, z: item.z, y: item.y, target: f.id });
+}
+
 function releaseThrow(s: GameState, f: Fighter): void {
   const item = s.items.find((i) => i.id === f.holding);
   f.holding = null;
@@ -191,25 +226,65 @@ function releaseThrow(s: GameState, f: Fighter): void {
   item.vy = 1;
 }
 
-function updateCast(s: GameState, f: Fighter): void {
-  const w = CHARACTERS[f.charId].wave;
-  if (f.actionTick === w.startup) {
-    const id = s.nextId++;
-    s.projectiles.push({
-      id,
-      kind: w.kind,
-      owner: f.id,
-      team: f.team,
-      x: f.x + f.facing * 16,
-      z: f.z,
-      y: w.height,
-      vx: f.facing * w.speed,
-      ttl: w.ttl,
-      damage: w.damage,
-    });
-    s.events.push({ type: 'projectile', id, kind: w.kind });
+function fireProjectile(s: GameState, f: Fighter, sp: ProjectileSpecial): void {
+  const p = sp.projectile;
+  const id = s.nextId++;
+  s.projectiles.push({
+    id,
+    kind: p.kind,
+    owner: f.id,
+    team: f.team,
+    x: f.x + f.facing * p.ahead,
+    z: f.z,
+    y: p.height,
+    vx: f.facing * p.speed,
+    ttl: p.ttl,
+    damage: p.damage,
+    arm: p.arm,
+  });
+  s.events.push({ type: 'projectile', id, kind: p.kind });
+}
+
+/** Heals the caster and teammates within the radius. */
+function castHeal(s: GameState, f: Fighter, sp: HealSpecial): void {
+  for (const g of s.fighters) {
+    if (g.hp <= 0 || g.team !== f.team) continue;
+    if (Math.abs(g.x - f.x) > sp.radius || Math.abs(g.z - f.z) > sp.radius) continue;
+    const amount = Math.min(CHARACTERS[g.charId].maxHp - g.hp, sp.amount);
+    g.hp += amount;
+    s.events.push({ type: 'heal', x: g.x, z: g.z, y: g.y + 40, amount, target: g.id });
   }
-  if (f.actionTick >= w.startup + w.recovery) setAction(f, 'idle');
+}
+
+function endSpecial(f: Fighter): void {
+  f.special = null;
+  setAction(f, 'idle');
+}
+
+function updateCast(s: GameState, f: Fighter): void {
+  const sp = f.special ? CHARACTERS[f.charId].specials[f.special] : null;
+  if (!sp || sp.kind === 'rush') {
+    endSpecial(f);
+    return;
+  }
+  if (f.actionTick === sp.startup) {
+    if (sp.kind === 'projectile') fireProjectile(s, f, sp);
+    else castHeal(s, f, sp);
+  }
+  if (f.actionTick >= sp.startup + sp.recovery) endSpecial(f);
+}
+
+/** Ground rushes (no leap) end after their move; leaping ones end on landing. */
+function updateRise(f: Fighter): void {
+  const sp = f.special ? CHARACTERS[f.charId].specials[f.special] : null;
+  if (!sp || sp.kind !== 'rush') {
+    endSpecial(f);
+    return;
+  }
+  if (sp.vy === 0 && f.actionTick >= moveTotal(sp.move)) {
+    f.vx = 0;
+    endSpecial(f);
+  }
 }
 
 /** Advances timed (non-free) actions. */
@@ -232,6 +307,14 @@ function updateTimed(s: GameState, f: Fighter, input: InputState, keys: readonly
     case 'cast':
       updateCast(s, f);
       return;
+    case 'rise':
+      if (!isAirborne(f)) updateRise(f);
+      return;
+    case 'swing': {
+      const m = heldWeapon(s, f);
+      if (!m || f.actionTick >= moveTotal(m)) endSwing(s, f);
+      return;
+    }
     case 'guardStun':
     case 'hurt':
       f.stun -= 1;
@@ -279,24 +362,56 @@ function land(s: GameState, f: Fighter): void {
       f.vz = 0;
       return;
     case 'rise':
-      setAction(f, 'idle');
       f.vx = 0;
+      endSpecial(f);
       return;
     default:
       return;
   }
 }
 
+function clampX(s: GameState, x: number): number {
+  const lo = STAGES[s.stage].walls ? STAGE_MARGIN : 0;
+  return Math.min(STAGE_WIDTH - lo, Math.max(lo, x));
+}
+
+/** Below the floor with no ground: keep dropping until ring-out. */
+function fallThrough(s: GameState, f: Fighter): void {
+  f.y += f.vy;
+  f.vy -= GRAVITY;
+  if (f.y < RINGOUT_Y) ringOut(s, f);
+}
+
 function applyPhysics(s: GameState, f: Fighter): void {
-  f.x = Math.min(STAGE_WIDTH - STAGE_MARGIN, Math.max(STAGE_MARGIN, f.x + f.vx));
+  if (f.action === 'ko' && f.y < 0) return;
+  const grounded = f.y === 0 && f.vy <= 0;
+  if (grounded && onFerry(s.stage, s.tick, f.x) && !STAGES[s.stage].floor.some(([a, b]) => f.x >= a && f.x <= b)) {
+    f.x += ferryDelta(s.stage, s.tick);
+  }
+  f.x = clampX(s, f.x + f.vx);
   f.z = Math.min(DEPTH, Math.max(0, f.z + f.vz));
+  if (f.y < 0) {
+    fallThrough(s, f);
+    return;
+  }
   if (f.y > 0 || f.vy > 0) {
     f.y += f.vy;
     f.vy -= GRAVITY;
-    if (f.y <= 0) land(s, f);
+    if (f.y > 0) return;
+    if (hasFloor(s.stage, s.tick, f.x)) land(s, f);
     return;
   }
-  if (!FREE.has(f.action) && f.action !== 'dash') {
+  if (!hasFloor(s.stage, s.tick, f.x)) {
+    if (f.action !== 'fall') {
+      setAction(f, 'fall');
+      f.special = null;
+      f.running = false;
+    }
+    f.vy = -GRAVITY;
+    fallThrough(s, f);
+    return;
+  }
+  if (!FREE.has(f.action) && f.action !== 'dash' && f.action !== 'rise') {
     f.vx *= FRICTION;
     f.vz *= FRICTION;
   }

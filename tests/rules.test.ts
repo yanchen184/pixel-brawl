@@ -4,9 +4,13 @@ import { duel, idle, patch, place, play, press } from './helpers';
 
 const mash = Array.from({ length: 60 }, (_, i) => (i % 6 === 0 && i < 36 ? press({ attack: true }) : NO_INPUT));
 
-function teamGame(): GameState {
+const bramWave = CHARACTERS.bram.specials.forward;
+if (bramWave.kind !== 'projectile') throw new Error('bram forward special is a projectile');
+
+function teamGame(friendlyFire = false): GameState {
   return createGame({
     seed: 3,
+    friendlyFire,
     fighters: [
       { charId: 'bram', team: 0, control: 'human' },
       { charId: 'suzu', team: 0, control: 'human' },
@@ -23,6 +27,12 @@ describe('no friendly fire', () => {
     expect(s.fighters[1].hp).toBe(CHARACTERS.suzu.maxHp);
   });
 
+  it('with friendly fire on, the same combo hurts the teammate', () => {
+    const s0 = place(place(teamGame(true), 0, 400, 30, 1), 1, 418, 30, -1);
+    const s = play(s0, 0, mash);
+    expect(s.fighters[1].hp).toBeLessThan(CHARACTERS.suzu.maxHp);
+  });
+
   it('a wave passes through a teammate and hits the enemy behind', () => {
     let s = patch(teamGame(), 0, { mp: 80 });
     s = place(place(place(s, 0, 200, 30, 1), 1, 260, 30, 1), 2, 400, 30, -1);
@@ -30,12 +40,12 @@ describe('no friendly fire', () => {
     s = play(s, 0, [press({ defend: true }), NO_INPUT, press({ right: true }), NO_INPUT, press({ attack: true })]);
     s = idle(s, 90);
     expect(s.fighters[1].hp).toBe(CHARACTERS.suzu.maxHp);
-    expect(s.fighters[2].hp).toBe(CHARACTERS.suzu.maxHp - CHARACTERS.bram.wave.damage);
+    expect(s.fighters[2].hp).toBe(CHARACTERS.suzu.maxHp - bramWave.projectile.damage);
   });
 
   it('a thrown item never hurts a teammate', () => {
     let s = place(place(teamGame(), 0, 300, 30, 1), 1, 330, 30, -1);
-    s = { ...s, items: [{ id: 99, kind: 'crate', x: 300, z: 30, y: 0, vx: 0, vy: 0, state: 'ground', owner: null, team: null }] };
+    s = { ...s, items: [{ id: 99, kind: 'crate', x: 300, z: 30, y: 0, vx: 0, vy: 0, state: 'ground', owner: null, team: null, uses: 0 }] };
     s = play(s, 0, [press({ attack: true }), ...Array<InputState>(12).fill(NO_INPUT), press({ attack: true }), ...Array<InputState>(40).fill(NO_INPUT)]);
     expect(s.fighters[1].hp).toBe(CHARACTERS.suzu.maxHp);
   });
@@ -44,7 +54,7 @@ describe('no friendly fire', () => {
 describe('items', () => {
   it('a picked-up item can be thrown at an enemy', () => {
     let s = place(place(duel(), 0, 300, 30, 1), 1, 380, 30, -1);
-    s = { ...s, items: [{ id: 99, kind: 'rock', x: 302, z: 30, y: 0, vx: 0, vy: 0, state: 'ground', owner: null, team: null }] };
+    s = { ...s, items: [{ id: 99, kind: 'rock', x: 302, z: 30, y: 0, vx: 0, vy: 0, state: 'ground', owner: null, team: null, uses: 0 }] };
     s = play(s, 0, [press({ attack: true }), ...Array<InputState>(12).fill(NO_INPUT)]);
     expect(s.fighters[0].holding).toBe(99);
     s = play(s, 0, [press({ attack: true }), ...Array<InputState>(40).fill(NO_INPUT)]);

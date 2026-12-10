@@ -79,7 +79,9 @@ async function boot(): Promise<void> {
   window.addEventListener('keydown', unlockAudio, { once: true });
   const menu = new Menu($('#menu'));
   renderMoveList($('#move-list'));
-  if (params.mode) menu.setMode(params.mode);
+  if (params.mode) menu.select('mode', params.mode);
+  if (params.stage) menu.select('stage', params.stage);
+  if (params.char) menu.select('char', params.char);
 
   let screen: Screen = 'menu';
   let match = new Match({ mode: '2v2', p1Char: 'bram', p2Char: 'suzu', p2: 'off', seed: 99, autoP1: true }, 1);

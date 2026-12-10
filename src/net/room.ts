@@ -1,6 +1,6 @@
-import { CHARACTERS, createGame, isResultReady, step, type CharId, type FighterSetup, type GameEvent, type GameState, type Team, type TickInputs } from '../logic';
+import { CHARACTERS, STAGE_IDS, createGame, isResultReady, step, type CharId, type FighterSetup, type GameEvent, type GameState, type StageId, type Team, type TickInputs } from '../logic';
 import { unpackInput } from './codec';
-import { CHAR_CHOICES, RECONNECT_GRACE_MS, type Mode, type PlayerView, type RoomPhase, type RoomView, type SeatView } from './protocol';
+import { CHAR_CHOICES, RECONNECT_GRACE_MS, type Mode, type PlayerView, type RoomPhase, type RoomView, type SeatView, type StageChoice } from './protocol';
 
 /** Queued inputs above INPUT_BACKLOG × speed are dropped (oldest first) down to INPUT_CATCHUP × speed, so a client that runs fast cannot build up lag. */
 const INPUT_BACKLOG = 8;
@@ -25,6 +25,8 @@ export interface Room {
   readonly code: string;
   readonly phase: RoomPhase;
   readonly mode: Mode;
+  readonly stage: StageChoice;
+  readonly friendlyFire: boolean;
   readonly hostId: string | null;
   readonly players: readonly Player[];
   readonly seats: readonly SeatView[];
@@ -43,7 +45,10 @@ export type Outcome = { readonly ok: true; readonly room: Room } | { readonly ok
 const ok = (room: Room): Outcome => ({ ok: true, room });
 const fail = (room: Room, error: RoomError): Outcome => ({ ok: false, error, room });
 
-export const teamSize = (mode: Mode): number => (mode === '1v1' ? 1 : 2);
+export const teamSize = (mode: Mode): number => (mode === '2v2' ? 2 : 1);
+/** Survival gives each of the four fighters its own team. */
+export const teamCount = (mode: Mode): number => (mode === 'survival' ? 4 : 2);
+export const teamsOf = (mode: Mode): Team[] => Array.from({ length: teamCount(mode) }, (_, t) => t as Team);
 
 export const ROOM_ERRORS: Readonly<Record<RoomError, string>> = {
   full: '房間已滿',
@@ -51,26 +56,24 @@ export const ROOM_ERRORS: Readonly<Record<RoomError, string>> = {
   'not-host': '只有房主可以這麼做',
   'bad-phase': '現在不能這麼做',
   'team-full': '這隊已經滿了',
-  'too-many-players': '人數超過 1v1 上限',
+  'too-many-players': '人數超過這個模式的上限',
   'not-seated': '你沒有在這局裡',
   'bad-seq': '輸入順序錯誤',
 };
 
 export function createRoom(code: string, speed = 1): Room {
-  return { code, phase: 'lobby', mode: '2v2', hostId: null, players: [], seats: [], game: null, queues: {}, winner: null, speed, version: 0 };
+  return { code, phase: 'lobby', mode: '2v2', stage: 'pier', friendlyFire: false, hostId: null, players: [], seats: [], game: null, queues: {}, winner: null, speed, version: 0 };
 }
 
 const bump = (room: Room, patch: Partial<Room>): Room => ({ ...room, ...patch, version: room.version + 1 });
 
 const countTeam = (players: readonly Player[], team: Team): number => players.filter((p) => p.team === team).length;
 
+/** The emptiest team with room left (lowest index on ties), or null when every team is full. */
 function openTeam(players: readonly Player[], mode: Mode): Team | null {
-  const [a, b] = [countTeam(players, 0), countTeam(players, 1)];
-  const size = teamSize(mode);
-  if (a >= size && b >= size) return null;
-  if (a >= size) return 1;
-  if (b >= size) return 0;
-  return b < a ? 1 : 0;
+  const open = teamsOf(mode).filter((t) => countTeam(players, t) < teamSize(mode));
+  if (open.length === 0) return null;
+  return open.reduce((best, t) => (countTeam(players, t) < countTeam(players, best) ? t : best));
 }
 
 export function viewOf(room: Room): RoomView {
@@ -78,6 +81,8 @@ export function viewOf(room: Room): RoomView {
     code: room.code,
     phase: room.phase,
     mode: room.mode,
+    stage: room.stage,
+    friendlyFire: room.friendlyFire,
     hostId: room.hostId,
     players: room.players.map(({ id, name, charId, team, connected }) => ({ id, name, charId, team, connected })),
     seats: room.seats,
@@ -112,6 +117,7 @@ export function pick(room: Room, id: string, choice: { readonly charId?: CharId;
   const me = room.players.find((p) => p.id === id);
   if (!me) return fail(room, 'not-seated');
   const team = choice.team ?? me.team;
+  if (team >= teamCount(room.mode)) return fail(room, 'team-full');
   if (team !== me.team && countTeam(room.players, team) >= teamSize(room.mode)) return fail(room, 'team-full');
   const charId = choice.charId ?? me.charId;
   return ok(bump(room, { players: room.players.map((p) => (p.id === id ? { ...p, team, charId } : p)) }));
@@ -120,18 +126,30 @@ export function pick(room: Room, id: string, choice: { readonly charId?: CharId;
 export function setMode(room: Room, id: string, mode: Mode): Outcome {
   if (room.hostId !== id) return fail(room, 'not-host');
   if (room.phase !== 'lobby') return fail(room, 'bad-phase');
-  if (room.players.length > teamSize(mode) * 2) return fail(room, 'too-many-players');
+  if (room.players.length > teamSize(mode) * teamCount(mode)) return fail(room, 'too-many-players');
   const placed: Player[] = [];
   for (const p of room.players) {
-    const team = countTeam(placed, p.team) < teamSize(mode) ? p.team : ((1 - p.team) as Team);
-    placed.push({ ...p, team });
+    const keep = p.team < teamCount(mode) && countTeam(placed, p.team) < teamSize(mode);
+    placed.push({ ...p, team: keep ? p.team : (openTeam(placed, mode) ?? 0) });
   }
   return ok(bump(room, { mode, players: placed }));
 }
 
+/** Host-only match rules: stage (or random) and 2v2 friendly fire. */
+export function setRules(room: Room, id: string, rules: { readonly stage?: StageChoice; readonly friendlyFire?: boolean }): Outcome {
+  if (room.hostId !== id) return fail(room, 'not-host');
+  if (room.phase !== 'lobby') return fail(room, 'bad-phase');
+  return ok(bump(room, { stage: rules.stage ?? room.stage, friendlyFire: rules.friendlyFire ?? room.friendlyFire }));
+}
+
+/** The stage a match plays on; `random` is picked from the seed. */
+export function resolveStage(choice: StageChoice, seed: number): StageId {
+  return choice === 'random' ? STAGE_IDS[seed % STAGE_IDS.length] : choice;
+}
+
 function buildSeats(room: Room, seed: number): SeatView[] {
   const size = teamSize(room.mode);
-  return ([0, 1] as const).flatMap((team) => {
+  return teamsOf(room.mode).flatMap((team) => {
     const humans = room.players.filter((p) => p.team === team);
     return Array.from({ length: size }, (_, slot): SeatView => {
       const p = humans[slot];
@@ -147,7 +165,7 @@ export function start(room: Room, id: string, seed: number): Outcome {
   if (room.phase !== 'lobby') return fail(room, 'bad-phase');
   const seats = buildSeats(room, seed);
   const fighters: FighterSetup[] = seats.map((s) => ({ charId: s.charId, team: s.team, control: s.ai ? 'ai' : 'human', name: s.name }));
-  const game = createGame({ seed, fighters });
+  const game = createGame({ seed, fighters, stage: resolveStage(room.stage, seed), friendlyFire: room.mode === '2v2' && room.friendlyFire });
   const queues: Record<string, InputQueue> = Object.fromEntries(
     room.players.map((p) => [p.id, { received: 0, applied: 0, pending: [], held: 0 }]),
   );

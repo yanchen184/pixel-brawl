@@ -10,7 +10,7 @@ import {
   type ClientMessage,
   type ServerMessage,
 } from '../src/net/protocol';
-import { createRoom, disconnect, heldInputs, join, pick, queueInputs, rematch, ROOM_ERRORS, setMode, start, tick, viewOf, type Outcome, type Room } from '../src/net/room';
+import { createRoom, disconnect, heldInputs, join, pick, queueInputs, rematch, ROOM_ERRORS, setMode, setRules, start, tick, viewOf, type Outcome, type Room } from '../src/net/room';
 import { SyncEncoder } from '../src/net/sync';
 import { redeemTicket } from './auth';
 import { speedOf, type Env } from './env';
@@ -179,6 +179,9 @@ export class RoomDO extends DurableObject<Env> {
         break;
       case 'mode':
         outcome = setMode(room, id, msg.mode);
+        break;
+      case 'rules':
+        outcome = setRules(room, id, { stage: msg.stage, friendlyFire: msg.friendlyFire });
         break;
       case 'start':
         outcome = start(room, id, crypto.getRandomValues(new Uint32Array(1))[0] ?? 1);
