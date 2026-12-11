@@ -175,7 +175,7 @@ export class Renderer {
     ctx.fillRect(0, 0, VIEW_W * RES, VIEW_H * RES);
     const world = (): void => ctx.setTransform(z * RES, 0, 0, z * RES, ox * RES, oy * RES);
     world();
-    this.stageFor(s.stage).draw(ctx, cam.x, cam.y, s.tick);
+    this.stageFor(s.stage).draw(ctx, cam.x, cam.y, VIEW_W / z, s.tick);
     this.drawShadows(s);
     this.drawSorted(s);
     ctx.setTransform(1, 0, 0, 1, 0, 0);

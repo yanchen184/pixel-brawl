@@ -2,7 +2,8 @@
 export const TICK_RATE = 60;
 
 export const STAGE_WIDTH = 960;
-export const STAGE_MARGIN = 14;
+/** Fighters stay this far inside both stage edges, so the camera can always show them whole. */
+export const STAGE_MARGIN = 22;
 /** Depth band: z = 0 is the back of the floor, z = DEPTH is the front edge. */
 export const DEPTH = 70;
 

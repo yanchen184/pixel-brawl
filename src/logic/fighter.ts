@@ -370,9 +370,8 @@ function land(s: GameState, f: Fighter): void {
   }
 }
 
-function clampX(s: GameState, x: number): number {
-  const lo = STAGES[s.stage].walls ? STAGE_MARGIN : 0;
-  return Math.min(STAGE_WIDTH - lo, Math.max(lo, x));
+function clampX(x: number): number {
+  return Math.min(STAGE_WIDTH - STAGE_MARGIN, Math.max(STAGE_MARGIN, x));
 }
 
 /** Below the floor with no ground: keep dropping until ring-out. */
@@ -388,7 +387,7 @@ function applyPhysics(s: GameState, f: Fighter): void {
   if (grounded && onFerry(s.stage, s.tick, f.x) && !STAGES[s.stage].floor.some(([a, b]) => f.x >= a && f.x <= b)) {
     f.x += ferryDelta(s.stage, s.tick);
   }
-  f.x = clampX(s, f.x + f.vx);
+  f.x = clampX(f.x + f.vx);
   f.z = Math.min(DEPTH, Math.max(0, f.z + f.vz));
   if (f.y < 0) {
     fallThrough(s, f);
