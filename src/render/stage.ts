@@ -22,10 +22,19 @@ export class Stage {
     private readonly props: PropsAtlas,
   ) {}
 
-  /** Draws in world coordinates; a layer with factor f trails the camera by (1 − f) for parallax. */
-  draw(ctx: CanvasRenderingContext2D, camX: number, camY: number, tick: number): void {
+  /**
+   * Draws in world coordinates; a layer with factor f trails the camera by (1 − f) for parallax.
+   * A view wider or taller than a layer scales that layer up from its bottom edge so it still fills the screen.
+   */
+  draw(ctx: CanvasRenderingContext2D, camX: number, camY: number, viewW: number, tick: number): void {
+    const shiftY = Math.max(camY, 0);
     for (const l of this.layers) {
-      ctx.drawImage(l.image, Math.round(camX * (1 - l.factor)), l.y + Math.round(camY * (1 - l.factor)), l.w, l.h);
+      const bottom = l.y + l.h + Math.round(shiftY * (1 - l.factor));
+      const k = Math.max(1, viewW / l.w, l.y === 0 ? (bottom - camY) / l.h : 1);
+      const w = Math.ceil(l.w * k);
+      const h = Math.ceil(l.h * k);
+      const x = Math.min(camX, Math.max(camX + viewW - w, Math.round(camX * (1 - l.factor))));
+      ctx.drawImage(l.image, Math.floor(x), bottom - h, w, h);
     }
     this.drawChasms(ctx);
     this.drawLift(ctx, tick);

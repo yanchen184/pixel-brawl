@@ -42,10 +42,18 @@
 - **THEN** 重擊的震動強度為 4 × 0.3
 
 ### Requirement: Camera framing
-鏡頭 SHALL 跟隨所有存活角色並在 1.2 到 1.8 倍間縮放，最近時角色約佔畫面高度 1/4（`src/render/camera.ts:5`）。畫面上方 22% SHALL 留給 HUD，角色頭頂 MUST NOT 被 HUD 卡片蓋住。背景 SHALL 依鏡頭位置做視差。
+鏡頭 SHALL 跟隨所有存活角色，縮放介於整個場地寬（480 / 960 = 0.5 倍）到 1.8 倍，最近時角色約佔畫面高度 1/4（`src/render/camera.ts:5-7`）。畫面上方 22% SHALL 留給 HUD。每一幀，每個存活且沒掉進斷崖（y ≥ 0）的角色，從腳下影子再往下 6、到頭頂名牌再往上 6、左右各 22 的範圍 MUST 全在畫面內且在 HUD 帶之下（`src/render/camera.ts:19-21`、`src/render/camera.ts:89`）；鏡頭平滑移動後若會漏掉角色，SHALL 直接拉遠或平移補上。被擊倒的角色與正在掉落的角色不在此限。鏡頭比場景圖寬或高時，場景圖 SHALL 從底邊放大補滿畫面（`src/render/stage.ts:29`）。
+
+#### Scenario: Four fighters at both ends in 2v2
+- **WHEN** 2v2 四人分站場地左右兩端、前後兩排
+- **THEN** 四人的範圍都在鏡頭內（`tests/camera.test.ts`）
+
+#### Scenario: Survival with enemies spread out
+- **WHEN** 生存戰四人分散在左右兩端與中間；以及電腦對電腦 2v2、生存戰各跑一整場逐幀檢查
+- **THEN** 每一幀所有角色的範圍都在鏡頭內（`tests/camera.test.ts`），瀏覽器實跑 2v2 與生存戰每 0.1 秒檢查一次，漏掉次數為 0（`e2e/camera.spec.ts`，截圖 `docs/screenshots/fix-camera/after-{desktop,mobile}-{2v2,survival}-spread.png`；cliff、foundry 的生存戰另有 `after-desktop-survival-spread-{cliff,foundry}.png`）
 
 #### Scenario: Desktop 1440×810 and phone 844×390
-- **WHEN** 以兩種視窗開打
+- **WHEN** 以兩種視窗開 1v1
 - **THEN** 角色高度佔畫面 17% 到 27%，頭頂在 HUD 卡片下緣之下，頁面無水平捲動（`e2e/feel.spec.ts`）
 
 ### Requirement: Match pace and AI difficulty
@@ -74,7 +82,7 @@
 - **THEN** 發出朝右的前招；防＋上＋攻為上招；防＋下＋攻為下招（`tests/feel.test.ts`）
 
 ### Requirement: Codex stage, prop and effect art
-每個場景 SHALL 由 `public/art/stages.json` 的遠、中、地面三層圖組成，factor 由遠到近遞增、最後一層為 1，載入時驗證（`src/render/art.ts:82`）；第 f 層畫在鏡頭位移 × (1 − f) 的位置做視差（`src/render/stage.ts:28`）。懸崖渡船與工廠蒸氣口 SHALL 畫 `public/art/props.png` 的 `lift`、`ventCold`／`ventHot` 圖格（`src/render/stage.ts:74`、`src/render/stage.ts:84`），道具與飛行物 SHALL 畫同一張圖集的圖格，不用色塊（`src/render/renderer.ts:302`、`src/render/renderer.ts:306`）。PixelFX 特效顏色 SHALL 全部取自 `public/art/palette.json` 的 53 色（`src/effects/catalog.ts:34`）。
+每個場景 SHALL 由 `public/art/stages.json` 的遠、中、地面三層圖組成，factor 由遠到近遞增、最後一層為 1，載入時驗證（`src/render/art.ts:82`）；第 f 層畫在鏡頭位移 × (1 − f) 的位置做視差（`src/render/stage.ts:36`）。懸崖渡船與工廠蒸氣口 SHALL 畫 `public/art/props.png` 的 `lift`、`ventCold`／`ventHot` 圖格（`src/render/stage.ts:83`、`src/render/stage.ts:93`），道具與飛行物 SHALL 畫同一張圖集的圖格，不用色塊（`src/render/renderer.ts:302`、`src/render/renderer.ts:306`）。PixelFX 特效顏色 SHALL 全部取自 `public/art/palette.json` 的 53 色（`src/effects/catalog.ts:34`）。
 
 #### Scenario: Every stage renders its layers in a fight
 - **WHEN** 分別在 pier、cliff、foundry 開一場 2v2
@@ -85,8 +93,12 @@
 - **THEN** 每個顏色都在 `public/art/palette.json` 內（`tests/art.test.ts`）
 
 ### Requirement: Title screen and menu art
-開啟遊戲 SHALL 先進標題畫面（`src/main.ts:87`），背景是 `public/art/ui/title.png`（`src/style.css:926`），上方是 `public/art/ui/logo.png` 標誌；兩張圖由 `scripts/art/build_ui.py` 從 Codex 原圖量化到 `public/art/palette.json` 的 53 色。「開始遊戲」進選單（`src/main.ts:158`），「線上對戰」開線上入口（`src/main.ts:159`），選單的返回鈕回標題（`src/main.ts:160`）。網址帶 `start`、`room` 或 `online` 時 SHALL 跳過標題（`src/main.ts:221`）。選角按鈕 SHALL 顯示角色頭像（`src/app/menu.ts:54`）。
+開啟遊戲 SHALL 先進標題畫面（`src/main.ts:87`），背景是 `public/art/ui/title.png`（`src/style.css:926`），上方是 `public/art/ui/logo.png` 標誌；兩張圖由 `scripts/art/build_ui.py` 從 Codex 原圖量化到 `public/art/palette.json` 的 53 色。「開始遊戲」進選單（`src/main.ts:158`），「線上對戰」開線上入口（`src/main.ts:159`），選單的返回鈕回標題（`src/main.ts:160`）。網址帶 `start`、`room` 或 `online` 時 SHALL 跳過標題（`src/main.ts:221`）。選角按鈕 SHALL 顯示角色頭像（`src/app/menu.ts:54`），角色名字 SHALL 單行完整顯示、不換行也不以刪節號截斷（`src/style.css:1050`）。
 
 #### Scenario: Title to fight on desktop and landscape phone
 - **WHEN** 在 1440×810 與 844×390 觸控視窗開首頁，按「開始遊戲」、選 2v2 開打，再以 1v1 電腦對打到結算
 - **THEN** 標題背景與標誌圖載入成功、「開始遊戲」高度至少 44px、頁面沒有橫向捲動、選角有 12 張頭像、返回鈕回得到標題，且沒有任何回應碼 ≥ 400（`e2e/ui-art.spec.ts`，截圖 `docs/screenshots/art/{desktop,mobile}-{title,select,fight,result}.png`）
+
+#### Scenario: Names fit on phones
+- **WHEN** 在 844×390、640×360、390×844、360×780 打開 2v2 選單（兩個選角區都顯示）
+- **THEN** 12 個角色名字都只有一行且沒有被截斷（`e2e/camera.spec.ts`，截圖 `docs/screenshots/fix-camera/after-phone-*-menu.png`）

@@ -30,7 +30,7 @@ export interface StageDef {
   readonly desc: string;
   /** Solid floor spans [x0, x1]. Outside them fighters fall. */
   readonly floor: readonly (readonly [number, number])[];
-  /** Invisible walls at the stage edges. Without them fighters can walk off. */
+  /** Items bounce off the stage edges. Without walls they fly off. Fighters always stay inside STAGE_MARGIN. */
   readonly walls: boolean;
   readonly ferry: FerryDef | null;
   readonly hazards: readonly HazardDef[];

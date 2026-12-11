@@ -17,11 +17,11 @@
 - **THEN** 原狀態物件內容不變（`tests/rules.test.ts:123`）
 
 ### Requirement: Stage with depth and scroll bounds
-場地 SHALL 寬 960、景深 z 介於 0 到 70（`src/logic/constants.ts:4-7`），角色 SHALL 被限制在左右邊界內各留 14 的範圍。畫面 SHALL 依存活角色的中點水平捲動。
+場地 SHALL 寬 960、景深 z 介於 0 到 70（`src/logic/constants.ts:4-7`），角色 SHALL 被限制在左右邊界內各留 22 的範圍（`src/logic/constants.ts:6`，每個場景都一樣，`src/logic/fighter.ts:373`）。畫面 SHALL 依存活角色的中點水平捲動。
 
 #### Scenario: Fighter cannot leave the stage
 - **WHEN** 角色持續往場地邊緣走
-- **THEN** x 停在 14 與 946 之間，z 停在 0 與 70 之間
+- **THEN** x 停在 22 與 938 之間，z 停在 0 與 70 之間
 
 ### Requirement: Melee hits and guarding
 近戰判定 SHALL 只命中攻擊者面向前方、在招式距離內、景深差 11 以內（`src/logic/constants.ts:20`）的敵人。三段連擊的第三段 SHALL 擊倒對手。正面防禦 SHALL 只承受 15% 傷害（`src/logic/constants.ts:23`），背後受擊 SHALL 不算防禦。

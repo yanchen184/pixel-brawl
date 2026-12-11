@@ -334,7 +334,7 @@ h3 {
 
 .seg.seg-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.75rem), 1fr));
 }
 
 .field-note {
@@ -1048,8 +1048,7 @@ a.btn {
 }
 
 .char-pick span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: none;
   white-space: nowrap;
 }
 

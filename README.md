@@ -82,7 +82,7 @@
 | 畫面震動（只動繪製層） | 重擊 4、道具 3、落地 3、特殊招 6、KO 8 px，每幀 ×0.85 | `src/render/renderer.ts:17` |
 | 減弱震動 | `prefers-reduced-motion` 或選單「震動：減弱」→ ×0.3，重特效換輕量版 | `src/app/settings.ts` |
 | 打擊字 | 傷害數字、SMASH!、SPECIAL!、KO!、GUARD；0.7 秒上浮淡出，最多 12 個 | `src/render/popups.ts` |
-| 鏡頭 | 跟隨存活角色，縮放 1.2～1.8，角色最高約佔畫面 1/4；上方 22% 留給 HUD；背景兩層視差 | `src/render/camera.ts` |
+| 鏡頭 | 跟隨存活角色，縮放 0.5～1.8，2v2、生存模式也框住每個存活角色（含頭與名牌）；上方 22% 留給 HUD；背景兩層視差，縮小時鋪滿畫面 | `src/render/camera.ts` |
 | 節奏 | 血量布拉姆 480、小鈴 400；普通電腦對打 1v1 中位數 60～90 秒 | `tests/feel.test.ts` |
 | 電腦難度 | 簡單／普通／困難，防禦反應率 0.15／0.4／0.65 | `src/logic/ai.ts:29` |
 | 音效 | Web Audio 即時合成（命中、重擊、格擋、特殊招、KO、撿道具），對戰上方 🔊 鈕靜音，記在 localStorage | `src/app/sound.ts` |
