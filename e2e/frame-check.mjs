@@ -27,9 +27,13 @@ export function checkFraming(margin) {
         top: rect.top + (FLOOR_TOP + f.z - f.y - LABEL_TOP - cam.y) * k,
         bottom: rect.top + (FLOOR_TOP + f.z + SHADOW - cam.y) * k,
       };
-      const inside =
-        box.left >= rect.left + margin && box.right <= rect.right - margin && box.top >= hudBottom && box.bottom <= rect.bottom - margin;
-      return { id: f.id, x: Math.round(f.x), inside };
+      const edges = [
+        box.left < rect.left + margin && 'left',
+        box.right > rect.right - margin && 'right',
+        box.top < hudBottom && 'top',
+        box.bottom > rect.bottom - margin && 'bottom',
+      ].filter(Boolean);
+      return { id: f.id, x: Math.round(f.x), y: Math.round(f.y), z: Math.round(f.z), inside: edges.length === 0, edges };
     });
   const xs = fighters.map((f) => f.x);
   return {

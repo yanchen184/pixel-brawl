@@ -15,10 +15,10 @@ const FOOT_ROOM = 18;
 const HEAD_ROOM = 52;
 /** World pixels kept beside each fighter's centre; equal to STAGE_MARGIN, so the box always fits the stage width. */
 export const SAFE_X = STAGE_MARGIN;
-/** Sprite height plus the name label above it. */
-export const SAFE_TOP = 48;
-/** Shadow and team stripe under the feet. */
-export const SAFE_BOTTOM = 4;
+/** Sprite height plus the name label above it (46), with 6 to spare. */
+export const SAFE_TOP = 52;
+/** Shadow and team stripe under the feet (3), with 6 to spare. */
+export const SAFE_BOTTOM = 9;
 const EASE_POS = 0.12;
 const EASE_ZOOM = 0.06;
 
