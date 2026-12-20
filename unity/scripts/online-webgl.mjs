@@ -1,7 +1,7 @@
 // Usage: node unity/scripts/online-webgl.mjs <game-url> <out-dir> <scenario> [--viewport 1440|390] [--net <ms>:<loss>]
 //   scenario: match | reconnect | takeover
 //   Local run (fake lobby): FAKE_LOBBY=1 signs both pages in through localStorage key `fake-lobby-user`.
-//   Production run: LIVE_ACCOUNTS_FILE points at JSON [{"email","password"},{"email","password"}]; pages sign in at
+//   Production run: LIVE_ACCOUNTS_FILE points at JSON {"a":{"email","password"},"b":{"email","password"}} or an array of two; pages sign in at
 //   LOBBY_ORIGIN (default https://game.yanchen.app) and the host opens the game from the lobby card.
 // Two players fight an online 1v1 to KO. The script compares winner, HP and every published sim hash between the two
 // pages, records the relay's desync count, and writes <out-dir>/<scenario>-<viewport>.json plus screenshots.
@@ -165,7 +165,7 @@ async function newPlayer(browser, tag, index) {
   const cdp = await context.newCDPSession(page);
   if (!FAKE) {
     const accounts = JSON.parse(readFileSync(process.env.LIVE_ACCOUNTS_FILE, "utf8"));
-    const acc = accounts[index];
+    const acc = Array.isArray(accounts) ? accounts[index] : accounts[["a", "b"][index]];
     await page.goto(`${LOBBY}/login.html`);
     const form = page.locator("#form-login");
     await form.locator("[name=email]").fill(acc.email);
