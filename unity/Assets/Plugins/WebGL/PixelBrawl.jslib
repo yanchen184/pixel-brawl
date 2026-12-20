@@ -34,5 +34,36 @@ mergeInto(LibraryManager.library, {
     var n = t.attackPresses;
     t.attackPresses = 0;
     return n;
+  },
+
+  // window.__pbNet is set up by the page's net.js: frames holds packed relay frames not yet run.
+  PB_NetFrameCount: function () {
+    var n = window.__pbNet;
+    return n ? n.frames.length : 0;
+  },
+
+  PB_NetFrame: function (index) {
+    var n = window.__pbNet;
+    return n && index < n.frames.length ? n.frames[index] : 0;
+  },
+
+  PB_NetDrop: function (count) {
+    var n = window.__pbNet;
+    if (n) n.frames.splice(0, count);
+  },
+
+  PB_NetSendInput: function (keys) {
+    var n = window.__pbNet;
+    if (n) n.input(keys);
+  },
+
+  PB_NetHash: function (tick, hash) {
+    var n = window.__pbNet;
+    if (n) n.hash(tick, hash >>> 0);
+  },
+
+  PB_NetOver: function (tick, winner) {
+    var n = window.__pbNet;
+    if (n) n.over(tick, winner);
   }
 });
