@@ -41,7 +41,7 @@
   function seatName(i) {
     var seat = net.room && net.room.seats[i];
     if (!seat) return "";
-    return seat.ai ? seat.name + "（電腦代打）" : seat.connected ? seat.name : seat.name + "（斷線）";
+    return seat.connected || seat.ai ? seat.name : seat.name + "（斷線）";
   }
 
   function fighterLabels(s) {
@@ -49,6 +49,12 @@
     if (s.seat < 0) return ["你　" + c1, c2 + "　電腦" + (s.difficulty === "easy" ? "・簡單" : "・普通")];
     var mine = function (i) { return s.seat === i ? "你　" : ""; };
     return [mine(0) + c1 + "・" + seatName(0), c2 + "・" + seatName(1) + (s.seat === 1 ? "　你" : "")];
+  }
+
+  // The opponent's seat is played by the server-side AI after a takeover.
+  function opponentAi(s, i) {
+    var seat = net.room && net.room.seats[i];
+    return s.seat >= 0 && s.seat !== i && !!seat && !!seat.ai;
   }
 
   function resultTitle(s) {
@@ -70,6 +76,8 @@
     var labels = fighterLabels(s);
     $("name-1").textContent = labels[0];
     $("name-2").textContent = labels[1];
+    show("ai-1", opponentAi(s, 0));
+    show("ai-2", opponentAi(s, 1));
     setBar($("hp-1"), s.p[0].hp, s.p[0].maxHp);
     setBar($("hp-2"), s.p[1].hp, s.p[1].maxHp);
     $("timer").textContent = Math.floor(s.fightTicks / 60) + " 秒";

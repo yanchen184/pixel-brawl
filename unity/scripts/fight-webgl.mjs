@@ -154,6 +154,10 @@ async function run(browser, vp) {
   await page.waitForTimeout(200);
   await shot("opening");
 
+  await page.evaluate(() => {
+    window.__bodySamples = [];
+    setInterval(() => { if (window.__pb.phase === "fight") window.__bodySamples.push(window.__pb.bodyScreen); }, 100);
+  });
   const pad = vp.mode === "touch" ? await touchPad(page, cdp) : keyboardPad(page);
   let hitShots = 0;
   const fightMs = await fight(page, pad, async (s) => {
@@ -166,6 +170,11 @@ async function run(browser, vp) {
   await page.waitForTimeout(300);
   await shot("ko");
   const resultText = await page.textContent("#result-title");
+  const bodyScreen = await page.evaluate(() => {
+    const v = [...window.__bodySamples].sort((a, b) => a - b);
+    const at = (q) => Math.round(v[Math.min(v.length - 1, Math.floor(q * v.length))] * 1000) / 1000;
+    return { samples: v.length, min: at(0), median: at(0.5), max: at(1) };
+  });
 
   await page.click("#again");
   await page.waitForFunction(() => window.__pb.phase === "countdown", null, { timeout: 10_000 });
@@ -188,6 +197,7 @@ async function run(browser, vp) {
     winner: end.winner,
     resultText,
     hits: end.hits,
+    bodyScreen,
     hp: end.p.map((p) => `${p.id} ${p.hp}/${p.maxHp}`),
     rematchPhase: rematch.phase,
     rematchHp: rematch.p.map((p) => p.hp),

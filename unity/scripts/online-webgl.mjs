@@ -1,5 +1,5 @@
 // Usage: node unity/scripts/online-webgl.mjs <game-url> <out-dir> <scenario> [--viewport 1440|390] [--net <ms>:<loss>]
-//   scenario: match | reconnect | takeover
+//   scenario: match | reconnect | takeover | takeback (guest goes offline until the AI takes its seat, then comes back)
 //   Local run (fake lobby): FAKE_LOBBY=1 signs both pages in through localStorage key `fake-lobby-user`.
 //   Production run: LIVE_ACCOUNTS_FILE points at JSON {"a":{"email","password"},"b":{"email","password"}} or an array of two; pages sign in at
 //   LOBBY_ORIGIN (default https://game.yanchen.app) and the host opens the game from the lobby card.
@@ -11,8 +11,8 @@ import { join } from "node:path";
 
 const [gameUrl, outDir, scenario = "match", ...rest] = process.argv.slice(2);
 const flag = (name, fallback) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : fallback; };
-if (!gameUrl || !outDir || !["match", "reconnect", "takeover"].includes(scenario)) {
-  console.error("usage: node online-webgl.mjs <game-url> <out-dir> match|reconnect|takeover [--viewport 1440|390] [--net ms:loss]");
+if (!gameUrl || !outDir || !["match", "reconnect", "takeover", "takeback"].includes(scenario)) {
+  console.error("usage: node online-webgl.mjs <game-url> <out-dir> match|reconnect|takeover|takeback [--viewport 1440|390] [--net ms:loss]");
   process.exit(2);
 }
 const VIEW = flag("viewport", "1440");
@@ -29,7 +29,8 @@ const AI_GRACE_MS = 15_000;
 const POLL_MS = 40;
 const CLOSE_RANGE = 26;
 const ATTACK_RANGE = 34;
-const MASK = ["#online-status", "#online-seats", ".name", "#account", "input[name=email]", "input[name=password]"];
+const MASK = ["#account", "input[name=email]", "input[name=password]"];
+const MASK_COLOR = "#1d1b2e";
 
 const VIEWPORTS = {
   "1440": { mode: "keyboard", viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
@@ -101,6 +102,8 @@ function keyboardPad(page) {
     async release() { await this.dir(0); },
   };
 }
+
+const aiTagShown = (page) => page.evaluate(() => [...document.querySelectorAll(".ai-tag")].some((el) => !el.classList.contains("hidden")));
 
 async function touchPad(page, cdp) {
   const rect = (sel) => page.$eval(sel, (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
@@ -183,7 +186,7 @@ async function newPlayer(browser, tag, index) {
     log(`${tag}: signed in to the lobby`);
   }
   const player = { tag, context, page, cdp, errors, hashes: new Map() };
-  player.shot = (label) => player.page.screenshot({ path: join(outDir, `${scenario}-${VIEW}-${tag}-${label}.png`), mask: MASK.map((s) => player.page.locator(s)) });
+  player.shot = (label) => player.page.screenshot({ path: join(outDir, `${scenario}-${VIEW}-${tag}-${label}.png`), mask: MASK.map((s) => player.page.locator(s)), maskColor: MASK_COLOR });
   player.adopt = async (next) => {
     next.on("pageerror", (e) => errors.push(String(e)));
     next.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -323,11 +326,35 @@ async function main() {
       result.aiTakeoverSeconds = (Date.now() - leftAt) / 1000;
       result.aiSeat = { connected: seen.room.seats[1].connected, ai: seen.room.seats[1].ai };
       await host.shot("ai-takeover");
-      result.aiLabelShown = await host.page.evaluate(() => document.querySelector("#name-2").textContent.endsWith("（電腦代打）"));
+      result.aiLabelShown = await aiTagShown(host.page);
       result.aiTakeoverHp = (await pb(host.page)).p.map((f) => f.hp);
       hostBot.pause(false);
       log(`AI took over after ${result.aiTakeoverSeconds}s`);
       guestBot = null;
+    }
+
+    if (scenario === "takeback") {
+      await sleep(6000);
+      hostBot.pause(true);
+      guestBot.pause(true);
+      await guest.context.setOffline(true);
+      await guest.page.evaluate(() => window.__pbNet.dropConnection());
+      const leftAt = Date.now();
+      await until(() => net(host.page), (n) => n.room && n.room.seats[1] && n.room.seats[1].ai, AI_GRACE_MS + 20_000, "AI took the guest seat");
+      result.aiTakeoverSeconds = (Date.now() - leftAt) / 1000;
+      await until(() => aiTagShown(host.page), (v) => v, 5_000, "AI tag shown");
+      result.aiLabelShown = true;
+      await host.shot("ai-takeover");
+      hostBot.pause(false);
+      await sleep(3000);
+      await guest.context.setOffline(false);
+      const backAt = Date.now();
+      await until(() => net(guest.page), (n) => n.status === "room", 30_000, "guest rejoined");
+      await until(() => aiTagShown(host.page), (v) => !v, 10_000, "AI tag removed");
+      result.aiTagRemovedSeconds = (Date.now() - backAt) / 1000;
+      await host.shot("ai-returned");
+      guestBot.pause(false);
+      log(`AI took over after ${result.aiTakeoverSeconds}s; tag removed ${result.aiTagRemovedSeconds}s after the guest came back`);
     }
 
     await Promise.race([hostBot.done, sleep(MATCH_TIMEOUT_MS)]);

@@ -38,7 +38,11 @@ relay 房 SHALL 每 tick 廣播一個 frame，內含兩個座位的輸入；客�
 
 #### Scenario: Opponent does not return
 - **WHEN** 對手斷線 15 秒未重連
-- **THEN** 對手座位改由電腦操作，名稱後顯示「（電腦代打）」
+- **THEN** 對手座位改由電腦操作，對手血條下顯示「電腦接手」標籤（`unity/Assets/WebGLTemplates/PixelBrawl/ui.js:55`）
+
+#### Scenario: Opponent returns after takeover
+- **WHEN** 電腦接手後對手重新連上
+- **THEN** 對手取回座位，「電腦接手」標籤消失
 
 #### Scenario: Tab closed without a close frame
 - **WHEN** 對手關掉分頁，但伺服器沒收到 WebSocket 關閉通知
