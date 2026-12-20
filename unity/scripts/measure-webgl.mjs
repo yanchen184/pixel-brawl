@@ -1,7 +1,7 @@
 // Usage: node unity/scripts/measure-webgl.mjs <url> <screenshot-dir>
 // Loads the Unity WebGL page at 1440 and 390 widths over a throttled 4G link,
 // records transfer size and headers per request, time until Unity is ready,
-// and whether the player square moves on key input.
+// and whether player 1 moves and jumps on key input once a match has started.
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +20,6 @@ const NETWORK_4G = {
   downloadThroughput: (1.6 * 1024 * 1024) / 8,
   uploadThroughput: (750 * 1024) / 8,
 };
-const PLAYER_RGB = [0xf2, 0xb1, 0x3c];
 const READY_TIMEOUT_MS = 180_000;
 
 const VIEWPORTS = [
@@ -28,28 +27,14 @@ const VIEWPORTS = [
   { name: "390", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 },
 ];
 
-async function playerCentroid(page) {
-  const png = await page.screenshot();
-  return page.evaluate(
-    async ({ b64, rgb }) => {
-      const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
-      const canvas = new OffscreenCanvas(img.width, img.height);
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0);
-      const { data } = ctx.getImageData(0, 0, img.width, img.height);
-      let sx = 0, sy = 0, n = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        if (Math.abs(data[i] - rgb[0]) < 12 && Math.abs(data[i + 1] - rgb[1]) < 12 && Math.abs(data[i + 2] - rgb[2]) < 12) {
-          const p = i / 4;
-          sx += p % img.width;
-          sy += Math.floor(p / img.width);
-          n++;
-        }
-      }
-      return n ? { x: Math.round(sx / n), y: Math.round(sy / n), pixels: n } : null;
-    },
-    { b64: png.toString("base64"), rgb: PLAYER_RGB },
-  );
+// Player 1 state as published by the game to window.__pb (sim units: TS world pixels, y up from the ground).
+async function playerState(page) {
+  return page.evaluate(() => {
+    const s = window.__pb;
+    if (!s || s.phase === "menu") return null;
+    const p = s.p[0];
+    return { phase: s.phase, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, action: p.action };
+  });
 }
 
 async function holdKey(page, key, ms) {
@@ -94,17 +79,19 @@ async function measure(browser, vp) {
   await page.goto(url, { waitUntil: "load" });
   await page.waitForFunction(() => typeof window.__unityReadyAt === "number", null, { timeout: READY_TIMEOUT_MS });
   const readyMs = await page.evaluate(() => window.__unityReadyAt);
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(500);
+  await page.click("#start");
+  await page.waitForFunction(() => window.__pb && window.__pb.phase === "fight", null, { timeout: 30_000 });
 
-  const before = await playerCentroid(page);
+  const before = await playerState(page);
   await page.screenshot({ path: join(outDir, `${vp.name}-start.png`) });
   await holdKey(page, "ArrowRight", 700);
   await page.waitForTimeout(300);
-  const afterMove = await playerCentroid(page);
+  const afterMove = await playerState(page);
   await page.screenshot({ path: join(outDir, `${vp.name}-moved.png`) });
   await page.keyboard.down("Space");
   await page.waitForTimeout(250);
-  const midJump = await playerCentroid(page);
+  const midJump = await playerState(page);
   await page.screenshot({ path: join(outDir, `${vp.name}-jump.png`) });
   await page.keyboard.up("Space");
 

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-    <title>{{{ PRODUCT_NAME }}}</title>
+    <title>像素格鬥 Unity</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%231d1b2e'/%3E%3Crect x='2' y='1' width='4' height='4' fill='%23f2b13c'/%3E%3Crect y='6' width='8' height='2' fill='%234a3f5c'/%3E%3C/svg%3E">
     <style>
       html, body { margin: 0; height: 100%; background: #1d1b2e; overflow: hidden; touch-action: none; }
@@ -12,14 +12,51 @@
                  font: 14px/1.4 system-ui, sans-serif; color: #f2e9dc; text-align: center; }
       #bar { margin-top: 8px; height: 6px; background: #4a3f5c; }
       #bar-fill { height: 100%; width: 0; background: #f2b13c; }
-      #error { display: none; position: fixed; left: 16px; right: 16px; bottom: 16px; padding: 12px;
+      #error { z-index: 10; display: none; position: fixed; left: 16px; right: 16px; bottom: 16px; padding: 12px;
                background: #8c2f39; color: #fff; font: 14px/1.4 system-ui, sans-serif; }
     </style>
+    <link rel="stylesheet" href="ui.css">
   </head>
   <body>
     <canvas id="unity-canvas" tabindex="-1"></canvas>
     <div id="loading">Loading…<div id="bar"><div id="bar-fill"></div></div></div>
     <div id="error"></div>
+    <div id="menu" class="ui hidden">
+      <div class="panel">
+        <h1>像素格鬥</h1>
+        <div><h2>你的角色</h2><div class="choices">
+          <button class="choice" data-group="p1" data-value="bram" aria-pressed="true"><img src="portraits/bram.png" alt="">岩拳 布拉姆</button>
+          <button class="choice" data-group="p1" data-value="suzu" aria-pressed="false"><img src="portraits/suzu.png" alt="">風鈴 小鈴</button>
+        </div></div>
+        <div><h2>對手</h2><div class="choices">
+          <button class="choice" data-group="p2" data-value="bram" aria-pressed="false"><img src="portraits/bram.png" alt="">岩拳 布拉姆</button>
+          <button class="choice" data-group="p2" data-value="suzu" aria-pressed="true"><img src="portraits/suzu.png" alt="">風鈴 小鈴</button>
+        </div></div>
+        <div><h2>電腦難度</h2><div class="choices">
+          <button class="choice" data-group="diff" data-value="easy" aria-pressed="false">簡單</button>
+          <button class="choice" data-group="diff" data-value="normal" aria-pressed="true">普通</button>
+        </div></div>
+        <button id="start" class="start">開始對戰</button>
+        <p id="menu-hint" class="hint"></p>
+      </div>
+    </div>
+    <div id="hud" class="ui hidden">
+      <div class="side"><div id="name-1" class="name"></div><div class="hp"><div id="hp-1"></div></div></div>
+      <div id="timer"></div>
+      <div class="side right"><div id="name-2" class="name"></div><div class="hp"><div id="hp-2"></div></div></div>
+    </div>
+    <div id="banner" class="ui hidden"></div>
+    <div id="keys" class="ui hidden">← → 或 A D 移動・K／空白 跳・J 攻擊</div>
+    <div id="touch" class="ui hidden">
+      <div id="stick-zone"><div id="stick" class="hidden"><div id="knob"></div></div></div>
+      <button id="btn-jump" class="tbtn" aria-label="跳">跳</button>
+      <button id="btn-attack" class="tbtn" aria-label="攻擊">攻擊</button>
+    </div>
+    <div id="result" class="ui hidden">
+      <div id="result-title" class="title"></div>
+      <div class="buttons"><button id="again" class="primary">再來一場</button><button id="change">換角色</button></div>
+    </div>
+    <script src="ui.js"></script>
     <script>
       var canvas = document.getElementById("unity-canvas");
       var config = {
@@ -61,6 +98,7 @@
           document.getElementById("loading").remove();
           window.__unityReadyAt = performance.now();
           canvas.focus();
+          window.__pbReady();
         }).catch(showError);
       };
       script.onerror = function () { showError("Failed to load " + script.src); };

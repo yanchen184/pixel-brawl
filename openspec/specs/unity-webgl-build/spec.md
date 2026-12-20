@@ -13,7 +13,7 @@
 - **THEN** 輸出 `License: MISSING` 並以 198 結束
 
 ### Requirement: Command-line WebGL build
-`PixelBrawl.EditorTools.BuildWebGL.CommandLine` SHALL 在場景不存在時先產生 `Assets/Scenes/Main.unity`（`unity/Assets/Editor/BuildWebGL.cs:26`），套用 WebGL 設定後輸出到 `unity/Build/WebGL`，並以 0（成功）或 1（失敗）結束編輯器（`unity/Assets/Editor/BuildWebGL.cs:36`）。
+`PixelBrawl.EditorTools.BuildWebGL.CommandLine` SHALL 每次建置前重新產生 `Assets/Scenes/Main.unity`（`unity/Assets/Editor/BuildWebGL.cs:25`），套用 WebGL 設定後輸出到 `unity/Build/WebGL`，並以 0（成功）或 1（失敗）結束編輯器（`unity/Assets/Editor/BuildWebGL.cs:35`）。
 
 #### Scenario: Build exit code
 - **WHEN** 建置失敗或丟出例外
@@ -32,17 +32,3 @@
 #### Scenario: Brotli framework file
 - **WHEN** 瀏覽器要求 `/Build/<hash>.framework.js.br`
 - **THEN** 回應帶 `Content-Encoding: br`、`Content-Type: application/javascript; charset=utf-8`，傳輸位元組等於磁碟上的壓縮檔大小
-
-### Requirement: Placeholder player movement
-佔位方塊 SHALL 以 A/D 或左右方向鍵左右移動（`unity/Assets/Scripts/PlayerController.cs:80`），以 Space、W、上方向鍵或 K 跳躍（`unity/Assets/Scripts/PlayerController.cs:86`）；離地後 0.08 秒內與落地前 0.1 秒內按跳 SHALL 仍能起跳（`unity/Assets/Scripts/PlayerController.cs:13`）。
-
-#### Scenario: Jump buffer
-- **WHEN** 方塊落地前 0.1 秒內按下跳
-- **THEN** 方塊落地當下起跳
-
-### Requirement: Arena framing
-主鏡頭 SHALL 在任何寬高比下把整個場地（x -10～10、y -4～5，`unity/Assets/Scripts/CameraFit.cs:10`）放進畫面：正交大小取場地半高與「場地半寬 ÷ 畫面寬高比」的較大者（`unity/Assets/Scripts/CameraFit.cs:28`），鏡頭下緣對齊場地下緣（`unity/Assets/Scripts/CameraFit.cs:32`）。場景產生器 SHALL 把此元件掛在主鏡頭上（`unity/Assets/Editor/SceneBuilder.cs:76`）。
-
-#### Scenario: Portrait phone
-- **WHEN** 以 390×844 視窗開啟
-- **THEN** 左右兩面牆都在畫面內，方塊右移到牆邊前都不會離開畫面
