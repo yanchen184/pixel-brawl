@@ -12,7 +12,7 @@ Unity 6 重做試作在 [`unity/`](unity/README.md)，與此 TS 版分開建置�
 
 ## 安裝與開發
 
-1. `git clone https://github.com/yanchen184/pixel-brawl.git && cd pixel-brawl`
+1. `git clone https://github.com/yanchen184/pixel-brawl-game.git && cd pixel-brawl`
 2. `npm install`
 3. `npm run dev`，開 http://localhost:5173/
 
