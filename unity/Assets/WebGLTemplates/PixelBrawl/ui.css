@@ -33,15 +33,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hp div { height: 100%; width: 100%; background: #6fcf5b; transition: width 120ms linear; }
 .side.right .hp div { margin-left: auto; }
 .hp div.low { background: #e0573c; }
+.ai-tag { justify-self: start; padding: 2px 8px; border-radius: 4px; background: #f2b13c; color: #1d1b2e; font-size: 13px; font-weight: 800; }
+.side.right .ai-tag { justify-self: end; }
 #hud .mid { display: grid; justify-items: center; gap: 2px; }
 #timer { font-size: 13px; color: #f2e9dc; text-shadow: 0 1px 0 #000; padding-top: 2px; }
-#net-info { font-size: 11px; color: #b9a9c9; text-shadow: 0 1px 0 #000; white-space: nowrap; }
+#net-info { font-size: 12px; color: #b9a9c9; text-shadow: 0 1px 0 #000; white-space: nowrap; }
 @media (min-width: 1200px) {
   #hud { padding: max(18px, env(safe-area-inset-top)) 28px 0; gap: 24px; }
   .name { font-size: 22px; }
   .hp { height: 22px; border-width: 3px; }
   #timer { font-size: 24px; font-weight: 700; }
   #net-info { font-size: 14px; }
+  .ai-tag { font-size: 18px; padding: 3px 12px; }
 }
 
 #banner { left: 0; right: 0; top: 34%; text-align: center; font-size: 56px; font-weight: 800; color: #fff3c4; text-shadow: 0 3px 0 #1d1b2e, 0 0 12px rgba(0, 0, 0, 0.6); pointer-events: none; }

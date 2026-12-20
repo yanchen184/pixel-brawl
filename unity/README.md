@@ -45,7 +45,7 @@ Unity 6（6000.3.4f1）重做 pixel-brawl 的試作，目標是手機瀏覽器�
 | `Assets/Scripts/Sim/Fighter.cs` | 移動、跳、連段、受擊、擊退、倒地 |
 | `Assets/Scripts/Sim/AiBrain.cs` | 電腦對手（簡單／普通），只輸出 `FighterInput` |
 | `Assets/Scripts/Sim/Roster.cs`、`MoveDef.cs`、`SimConstants.cs` | 角色數值、招式判定框、常數 |
-| `Assets/Scripts/View/` | 依模擬狀態畫角色動畫、受擊閃白、火花、鏡頭與震畫面 |
+| `Assets/Scripts/View/` | 依模擬狀態畫角色動畫、受擊閃白、火花、鏡頭與震畫面；`CameraRig.cs` 橫向用 Pixel Perfect Camera，直立改依雙方距離縮放 |
 | `Assets/Scripts/Game/GameDirector.cs` | 以累加器推進固定 tick、接本機輸入與電腦、再戰 |
 | `Assets/Scripts/Game/LocalInput.cs`、`WebBridge.cs` | 鍵盤與網頁觸控輸入；狀態回傳給網頁 |
 | `Assets/Plugins/WebGL/PixelBrawl.jslib` | C# 與網頁 UI 之間的呼叫 |
@@ -60,7 +60,9 @@ Unity 6（6000.3.4f1）重做 pixel-brawl 的試作，目標是手機瀏覽器�
 | `scripts/build-webgl.ps1` | 一鍵建置，印出輸出檔大小；log 在 `Logs/build-webgl.log` |
 | `scripts/deploy-webgl.ps1` | 複製 `Build/WebGL` 到 `deploy/public` 後 `wrangler deploy` |
 | `scripts/measure-webgl.mjs` | Playwright：4G 節流載入、每個請求的傳輸量與標頭、到可操作秒數 |
-| `scripts/fight-webgl.mjs` | Playwright：1440 鍵盤、390 觸控各打電腦到 KO，存開場／命中／KO／再戰截圖與錄影 |
+| `scripts/fight-webgl.mjs` | Playwright：1440 鍵盤、390 觸控各打電腦到 KO，存開場／命中／KO／再戰截圖與錄影；`fight.json` 的 `bodyScreen` 是角色身高佔畫面高度的比例 |
+| `scripts/online-webgl.mjs` | Playwright：兩個分頁線上對戰；情境 `match`、`reconnect`、`takeover`、`takeback`（斷線→「電腦接手」標籤→回來後標籤消失，再打到 KO 比對 hash） |
+| `tools/scan_magenta.py` | 數資料夾內每張 PNG 的 #FF00FF 像素，有就 exit 1 |
 | `deploy/worker.js`、`deploy/wrangler.toml` | Worker `pixel-brawl-unity`，網域 brawl-unity.yanchen.app |
 
 ## WebGL 設定

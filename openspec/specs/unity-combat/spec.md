@@ -48,8 +48,12 @@ AI SHALL 有簡單與普通兩種難度（`unity/Assets/Scripts/Sim/AiBrain.cs:1
 - **THEN** 角色邊往右邊出拳
 
 ### Requirement: Pixel art rendering
-角色圖集與場景圖 SHALL 以 Point 濾鏡、不壓縮匯入（`unity/Assets/Editor/ArtImporter.cs:22`），主鏡頭 SHALL 掛 Pixel Perfect Camera（`unity/Assets/Editor/SceneBuilder.cs:85`）。
+角色圖集與場景圖 SHALL 以 Point 濾鏡、不壓縮匯入（`unity/Assets/Editor/ArtImporter.cs:22`），主鏡頭 SHALL 掛 Pixel Perfect Camera（`unity/Assets/Editor/SceneBuilder.cs:85`），橫向畫面啟用；直立畫面 SHALL 停用 Pixel Perfect Camera（`unity/Assets/Scripts/View/CameraRig.cs:104`），改依兩名角色距離縮放鏡頭，可視半寬最小 2.2 單位、正交尺寸最大 6 單位（`unity/Assets/Scripts/View/CameraRig.cs:91`）。
 
 #### Scenario: Sharp pixels on phone
 - **WHEN** 以 390×844、DPR 3 開啟
 - **THEN** 角色邊緣是硬邊方塊，沒有模糊或壓縮色塊
+
+#### Scenario: Fighters fill a portrait phone
+- **WHEN** 以 390×844 直立開啟並開打
+- **THEN** 角色身高至少佔畫面高度 18%

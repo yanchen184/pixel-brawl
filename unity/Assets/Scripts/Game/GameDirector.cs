@@ -135,7 +135,7 @@ namespace PixelBrawl.Game
             input.Sample();
             if (sim == null)
             {
-                rig.Follow(0f, Time.unscaledDeltaTime);
+                rig.Follow(0f, 0f, Time.unscaledDeltaTime);
                 return;
             }
 
@@ -153,7 +153,7 @@ namespace PixelBrawl.Game
             Fighter a = sim.Fighters[0], b = sim.Fighters[1];
             views[0].Draw(a);
             views[1].Draw(b);
-            rig.Follow((a.X + b.X) * 0.5f / SimConstants.PixelsPerUnit, Time.unscaledDeltaTime);
+            rig.Follow((a.X + b.X) * 0.5f / SimConstants.PixelsPerUnit, Mathf.Abs(a.X - b.X) / SimConstants.PixelsPerUnit, Time.unscaledDeltaTime);
             Publish();
         }
 
@@ -228,6 +228,7 @@ namespace PixelBrawl.Game
             state.seat = seat;
             state.tick = online != null ? online.Tick : 0;
             state.hash = online != null ? online.Hash().ToString() : "";
+            state.bodyScreen = rig.ScreenFraction(SimConstants.BodyHeight / SimConstants.PixelsPerUnit);
             for (int i = 0; i < 2; i++)
             {
                 Fighter f = sim.Fighters[i];

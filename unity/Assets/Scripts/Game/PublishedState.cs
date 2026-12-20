@@ -28,6 +28,8 @@ namespace PixelBrawl.Game
         public int seat = -1;
         public int tick;
         public string hash;
+        // Fighter body height (SimConstants.BodyHeight) as a fraction of the screen height.
+        public float bodyScreen;
         public PublishedFighter[] p = { new PublishedFighter(), new PublishedFighter() };
     }
 
