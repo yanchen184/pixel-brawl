@@ -23,7 +23,7 @@ const FRAME_MS = 1000 / 60;
 const MAX_CATCHUP_TICKS = 8;
 
 /** WebSocket close codes sent to clients. */
-export const CLOSE = { replaced: 4000, unauthorized: 4001, rateLimited: 4002, rejected: 4003 } as const;
+export const CLOSE = { replaced: 4000, unauthorized: 4001, rateLimited: 4002, rejected: 4003, silent: 4004 } as const;
 
 interface Meta {
   readonly code: string;
