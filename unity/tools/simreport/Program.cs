@@ -23,6 +23,7 @@ static class Program
     {
         if (args.Length > 0 && args[0] == "trace") { Trace(); return; }
         if (args.Length > 0 && args[0] == "replay") { Replay(); return; }
+        if (args.Length > 0 && args[0] == "lockstep") { Lockstep(); return; }
         foreach (AiDifficulty d in new[] { AiDifficulty.Easy, AiDifficulty.Normal })
         foreach (string c in new[] { "bram", "suzu" })
         {
@@ -65,6 +66,85 @@ static class Program
             Console.WriteLine($"seed {seed,2}: {log.Count,5} ticks, winner P{live.Winner + 1}, replay {(firstDiff < 0 ? "identical" : "diverged at tick " + firstDiff)}");
         }
         Console.WriteLine($"replay identical {matches}/{matches + mismatches}");
+    }
+
+    // Two LockstepMatch clients fed the same stream: one live, one that joins late and replays the log
+    // (reconnect). The computer takes seat 2 for ticks 600-1499. Compares hashes every HashEvery ticks.
+    static void Lockstep()
+    {
+        int ok = 0, total = 0;
+        for (uint seed = 1; seed <= 20; seed++)
+        {
+            total++;
+            var live = new LockstepMatch(Roster.ById("bram"), Roster.ById("suzu"), seed);
+            var p1 = new AiBrain(AiDifficulty.Normal, seed + 100u);
+            var p2 = new AiBrain(AiDifficulty.Easy, seed + 200u);
+            var log = new List<(byte, byte, int)>();
+            var hashes = new List<uint>();
+            while (live.Sim.Phase != MatchPhase.Over && live.Tick < MaxTicks)
+            {
+                MatchSim s = live.Sim;
+                bool fighting = s.Phase == MatchPhase.Fight;
+                byte k0 = p1.Think(s.Fighters[0], s.Fighters[1], fighting).Pack();
+                byte k1 = p2.Think(s.Fighters[1], s.Fighters[0], fighting).Pack();
+                int ai = live.Tick >= 600 && live.Tick < 1500 ? 2 : 0;
+                log.Add((k0, k1, ai));
+                live.Step(k0, k1, ai);
+                if (live.Tick % LockstepMatch.HashEvery == 0) hashes.Add(live.Hash());
+            }
+            var late = new LockstepMatch(Roster.ById("bram"), Roster.ById("suzu"), seed);
+            int firstDiff = -1, h = 0;
+            foreach (var (k0, k1, ai) in log)
+            {
+                late.Step(k0, k1, ai);
+                if (late.Tick % LockstepMatch.HashEvery == 0 && firstDiff < 0 && late.Hash() != hashes[h++]) firstDiff = late.Tick;
+            }
+            bool same = firstDiff < 0 && late.Hash() == live.Hash() && late.Sim.Winner == live.Sim.Winner;
+            if (same && live.Sim.Phase == MatchPhase.Over) ok++;
+            Console.WriteLine($"seed {seed,2}: {live.Tick,5} ticks, phase {live.Sim.Phase}, winner P{live.Sim.Winner + 1}, " +
+                $"hp {live.Sim.Fighters[0].Hp}/{live.Sim.Fighters[1].Hp}, {hashes.Count} hash checks, " +
+                (same ? "late client identical" : "diverged at tick " + firstDiff));
+        }
+        Console.WriteLine($"lockstep identical and finished {ok}/{total}");
+        Console.WriteLine($"attack pressed only during hitstop is carried: {HitstopCarry()}");
+    }
+
+    // Pressing attack during hitstop must end in the same state as pressing it on the first tick after it.
+    // Seat 1 is played by the computer; seat 0 replays a recorded stream up to the first hitstop caused by
+    // its own hit, then branches.
+    static bool HitstopCarry()
+    {
+        var bot = new AiBrain(AiDifficulty.Normal, 11u);
+        var probe = new LockstepMatch(Roster.ById("bram"), Roster.ById("suzu"), 7u);
+        var prefix = new List<byte>();
+        while (!(probe.Sim.Hitstop > 0 && probe.Sim.Fighters[0].MoveHit) && probe.Tick < MaxTicks)
+        {
+            MatchSim s = probe.Sim;
+            byte k = bot.Think(s.Fighters[0], s.Fighters[1], s.Phase == MatchPhase.Fight).Pack();
+            prefix.Add(k);
+            probe.Step(k, 0, 2);
+        }
+        if (probe.Sim.Hitstop == 0) return false;
+        byte attack = new FighterInput { AttackPressed = true }.Pack();
+        LockstepMatch early = Branch(prefix), late = Branch(prefix), none = Branch(prefix);
+        while (early.Sim.Hitstop > 0)
+        {
+            early.Step(early.Tick == prefix.Count ? attack : (byte)0, 0, 2);
+            late.Step(0, 0, 2);
+            none.Step(0, 0, 2);
+        }
+        early.Step(0, 0, 2);
+        late.Step(attack, 0, 2);
+        none.Step(0, 0, 2);
+        for (int i = 0; i < 30; i++) { early.Step(0, 0, 2); late.Step(0, 0, 2); none.Step(0, 0, 2); }
+        return early.Hash() == late.Hash() && late.Hash() != none.Hash();
+    }
+
+    static LockstepMatch Branch(List<byte> prefix)
+    {
+        var m = new LockstepMatch(Roster.ById("bram"), Roster.ById("suzu"), 7u);
+        foreach (byte k in prefix) m.Step(k, 0, 2);
+        return m;
     }
 
     static string Snapshot(MatchSim s)
