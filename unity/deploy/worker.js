@@ -20,6 +20,7 @@ function precompressed(pathname) {
 
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname.startsWith("/api/")) return env.BRAWL.fetch(request);
     const response = await env.ASSETS.fetch(request);
     const info = precompressed(new URL(request.url).pathname);
     if (!info || !response.ok) return response;

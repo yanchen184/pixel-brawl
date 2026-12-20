@@ -24,6 +24,10 @@ namespace PixelBrawl.Game
         public int fightTicks;
         public int hits;
         public string difficulty;
+        // Online: local seat (0 or 1), relay ticks run and the lockstep state hash; seat is -1 offline.
+        public int seat = -1;
+        public int tick;
+        public string hash;
         public PublishedFighter[] p = { new PublishedFighter(), new PublishedFighter() };
     }
 

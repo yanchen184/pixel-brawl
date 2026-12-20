@@ -34,6 +34,9 @@ namespace PixelBrawl.Game
         uint nextSeed;
         float accumulator;
         bool resultSent;
+        LockstepMatch online;
+        FramePacer pacer;
+        int seat = -1;
 
         void Awake()
         {
@@ -64,9 +67,28 @@ namespace PixelBrawl.Game
             Begin();
         }
 
+        // Called from the page when the relay starts a match: "<seat>,<char0>,<char1>,<seed>,<delay>".
+        // Frames for the match are read from the page through NetBridge.
+        public void StartOnline(string config)
+        {
+            string[] parts = (config ?? "").Split(',');
+            if (parts.Length < 5 || !int.TryParse(parts[0], out int mySeat) || !uint.TryParse(parts[3], out uint seed) ||
+                !int.TryParse(parts[4], out int delay))
+            {
+                Debug.LogError($"StartOnline expects \"seat,char0,char1,seed,delay\", got \"{config}\"");
+                return;
+            }
+            seat = mySeat;
+            p1Id = Roster.ById(parts[1].Trim()).Id;
+            p2Id = Roster.ById(parts[2].Trim()).Id;
+            online = new LockstepMatch(Roster.ById(p1Id), Roster.ById(p2Id), seed);
+            pacer = new FramePacer(delay);
+            BindMatch(online.Sim);
+        }
+
         public void Rematch()
         {
-            if (p1Id == null) return;
+            if (p1Id == null || online != null) return;
             Begin();
         }
 
@@ -74,15 +96,25 @@ namespace PixelBrawl.Game
         {
             sim = null;
             ai = null;
+            online = null;
+            pacer = null;
+            seat = -1;
             SetViewsVisible(false);
             Publish();
         }
 
         void Begin()
         {
-            sim = new MatchSim(Roster.ById(p1Id), Roster.ById(p2Id));
+            online = null;
+            seat = -1;
             ai = new AiBrain(difficulty, nextSeed);
             nextSeed = nextSeed * 1664525u + 1013904223u;
+            BindMatch(new MatchSim(Roster.ById(p1Id), Roster.ById(p2Id)));
+        }
+
+        void BindMatch(MatchSim match)
+        {
+            sim = match;
             views[0].Bind(clips, p1Id + "-0");
             views[1].Bind(clips, p2Id + (p1Id == p2Id ? "-1" : "-0"));
             SetViewsVisible(true);
@@ -107,11 +139,15 @@ namespace PixelBrawl.Game
                 return;
             }
 
-            accumulator = Mathf.Min(accumulator + Time.unscaledDeltaTime, MaxFrameSeconds);
-            while (accumulator >= TickSeconds)
+            if (online != null) RunOnline(Time.unscaledDeltaTime);
+            else
             {
-                accumulator -= TickSeconds;
-                Step();
+                accumulator = Mathf.Min(accumulator + Time.unscaledDeltaTime, MaxFrameSeconds);
+                while (accumulator >= TickSeconds)
+                {
+                    accumulator -= TickSeconds;
+                    Step();
+                }
             }
 
             Fighter a = sim.Fighters[0], b = sim.Fighters[1];
@@ -129,14 +165,35 @@ namespace PixelBrawl.Game
             FighterInput p1 = frozen ? default : input.TakeTickInput();
             FighterInput p2 = ai.Think(b, a, sim.Phase == MatchPhase.Fight);
             sim.Tick(p1, p2);
+            AfterTick(frozen, true);
+        }
 
-            views[0].OnTick(a, frozen);
-            views[1].OnTick(b, frozen);
-            foreach (HitEvent e in sim.Events) OnHit(e);
+        // Runs the relay frames that are due. One local input is sent per frame run, so input matches the relay's pace.
+        void RunOnline(float deltaSeconds)
+        {
+            int steps = pacer.Steps(NetBridge.FrameCount(), deltaSeconds, out bool fastForward);
+            for (int i = 0; i < steps; i++)
+            {
+                if (!fastForward) NetBridge.SendInput(input.TakeTickInput().Pack());
+                int frame = NetBridge.Frame(i);
+                bool frozen = sim.Hitstop > 0;
+                online.Step((byte)(frame & 0xFF), (byte)((frame >> 8) & 0xFF), (frame >> 16) & 3);
+                if (online.Tick % LockstepMatch.HashEvery == 0) NetBridge.Hash(online.Tick, online.Hash());
+                AfterTick(frozen, !fastForward);
+            }
+            if (steps > 0) NetBridge.Drop(steps);
+        }
+
+        void AfterTick(bool frozen, bool effects)
+        {
+            views[0].OnTick(sim.Fighters[0], frozen);
+            views[1].OnTick(sim.Fighters[1], frozen);
+            if (effects) foreach (HitEvent e in sim.Events) OnHit(e);
 
             if (sim.Phase == MatchPhase.Over && !resultSent)
             {
                 resultSent = true;
+                if (online != null) NetBridge.Over(online.Tick, sim.Winner);
                 Publish();
                 WebBridge.Emit("result", JsonUtility.ToJson(state));
             }
@@ -158,6 +215,7 @@ namespace PixelBrawl.Game
             {
                 state.phase = "menu";
                 state.winner = -1;
+                state.seat = -1;
                 WebBridge.Publish(JsonUtility.ToJson(state));
                 return;
             }
@@ -167,6 +225,9 @@ namespace PixelBrawl.Game
             state.winner = sim.Winner;
             state.fightTicks = sim.FightTicks;
             state.difficulty = difficulty == AiDifficulty.Easy ? "easy" : "normal";
+            state.seat = seat;
+            state.tick = online != null ? online.Tick : 0;
+            state.hash = online != null ? online.Hash().ToString() : "";
             for (int i = 0; i < 2; i++)
             {
                 Fighter f = sim.Fighters[i];

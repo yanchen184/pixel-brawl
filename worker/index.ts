@@ -1,8 +1,12 @@
 import { randomRoomCode, ROOM_CODE_PATTERN } from '../src/net/protocol';
+import { RELAY_GAME_ID } from '../src/net/relay';
 import { redeemTicket } from './auth';
 import { speedOf, type Env } from './env';
+import type { RelayDO } from './relay-do';
+import type { RoomDO } from './room-do';
 import { GAME_ID, TicketError } from './ticket';
 
+export { RelayDO } from './relay-do';
 export { RoomDO } from './room-do';
 export { TicketLedger } from './ledger';
 
@@ -34,18 +38,38 @@ async function createRoom(request: Request, env: Env): Promise<Response> {
   }
 }
 
+async function createRelayRoom(request: Request, env: Env): Promise<Response> {
+  if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') return json(415, { error: '請用 JSON' });
+  try {
+    await redeemTicket(env, await readTicket(request), RELAY_GAME_ID);
+    const code = randomRoomCode();
+    await env.RELAYS.get(env.RELAYS.idFromName(code)).init(code);
+    return json(201, { code });
+  } catch (error) {
+    if (error instanceof TicketError) return json(401, { error: error.message });
+    throw error;
+  }
+}
+
+function socketRoute(request: Request, code: string, ns: DurableObjectNamespace<RoomDO> | DurableObjectNamespace<RelayDO>): Promise<Response> | Response {
+  if (!ROOM_CODE_PATTERN.test(code)) return json(404, { error: '找不到這個房間' });
+  if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json(426, { error: '需要 WebSocket' });
+  return ns.get(ns.idFromName(code)).fetch(request);
+}
+
 async function handleApi(request: Request, env: Env, url: URL): Promise<Response> {
   if (url.pathname === '/api/config' && request.method === 'GET') {
     return json(200, { lobbyOrigin: env.LOBBY_ORIGIN, gameId: GAME_ID, speed: speedOf(env) });
   }
-  if (url.pathname === '/api/rooms' && request.method === 'POST') return createRoom(request, env);
-  const ws = /^\/api\/rooms\/([^/]+)\/ws$/.exec(url.pathname);
-  if (ws && request.method === 'GET') {
-    const code = ws[1] ?? '';
-    if (!ROOM_CODE_PATTERN.test(code)) return json(404, { error: '找不到這個房間' });
-    if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json(426, { error: '需要 WebSocket' });
-    return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
+  if (url.pathname === '/api/relay/config' && request.method === 'GET') {
+    return json(200, { lobbyOrigin: env.LOBBY_ORIGIN, gameId: RELAY_GAME_ID });
   }
+  if (url.pathname === '/api/rooms' && request.method === 'POST') return createRoom(request, env);
+  if (url.pathname === '/api/relay/rooms' && request.method === 'POST') return createRelayRoom(request, env);
+  const ws = /^\/api\/rooms\/([^/]+)\/ws$/.exec(url.pathname);
+  if (ws && request.method === 'GET') return socketRoute(request, ws[1] ?? '', env.ROOMS);
+  const relayWs = /^\/api\/relay\/rooms\/([^/]+)\/ws$/.exec(url.pathname);
+  if (relayWs && request.method === 'GET') return socketRoute(request, relayWs[1] ?? '', env.RELAYS);
   return json(404, { error: '找不到這個 API' });
 }
 

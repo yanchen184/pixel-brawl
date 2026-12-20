@@ -37,18 +37,40 @@
           <button class="choice" data-group="diff" data-value="normal" aria-pressed="true">普通</button>
         </div></div>
         <button id="start" class="start">開始對戰</button>
+        <button id="online-open" class="secondary">線上對戰</button>
         <p id="menu-hint" class="hint"></p>
+      </div>
+    </div>
+    <div id="online" class="ui hidden">
+      <div class="panel">
+        <h1>線上對戰</h1>
+        <p id="online-status" class="hint"></p>
+        <button id="online-login" class="start hidden">從遊戲大廳登入</button>
+        <div id="online-entry" class="hidden">
+          <button id="online-create" class="start">建立房間</button>
+          <div class="join"><input id="online-code" maxlength="10" autocomplete="off" spellcheck="false" placeholder="輸入房號" aria-label="房號"><button id="online-join">加入</button></div>
+        </div>
+        <div id="online-room" class="hidden">
+          <div class="code">房號 <span id="online-room-code"></span> <button id="online-copy" class="small">複製連結</button></div>
+          <ol id="online-seats" class="seats"></ol>
+          <div><h2>你的角色</h2><div class="choices">
+            <button class="choice" data-group="net" data-value="bram" aria-pressed="false"><img src="portraits/bram.png" alt="">岩拳 布拉姆</button>
+            <button class="choice" data-group="net" data-value="suzu" aria-pressed="false"><img src="portraits/suzu.png" alt="">風鈴 小鈴</button>
+          </div></div>
+          <button id="online-start" class="start">開始對戰</button>
+        </div>
+        <button id="online-back" class="secondary">返回</button>
       </div>
     </div>
     <div id="hud" class="ui hidden">
       <div class="side"><div id="name-1" class="name"></div><div class="hp"><div id="hp-1"></div></div></div>
-      <div id="timer"></div>
+      <div class="mid"><div id="timer"></div><div id="net-info" class="hidden"></div></div>
       <div class="side right"><div id="name-2" class="name"></div><div class="hp"><div id="hp-2"></div></div></div>
     </div>
     <div id="banner" class="ui hidden"></div>
     <div id="keys" class="ui hidden">← → 或 A D 移動・K／空白 跳・J 攻擊</div>
     <div id="touch" class="ui hidden">
-      <div id="stick-zone"><div id="stick" class="hidden"><div id="knob"></div></div></div>
+      <div id="stick-zone"><div id="stick"><div id="knob"></div></div></div>
       <button id="btn-jump" class="tbtn" aria-label="跳">跳</button>
       <button id="btn-attack" class="tbtn" aria-label="攻擊">攻擊</button>
     </div>
@@ -56,6 +78,7 @@
       <div id="result-title" class="title"></div>
       <div class="buttons"><button id="again" class="primary">再來一場</button><button id="change">換角色</button></div>
     </div>
+    <script src="net.js"></script>
     <script src="ui.js"></script>
     <script>
       var canvas = document.getElementById("unity-canvas");

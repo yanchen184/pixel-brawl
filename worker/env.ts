@@ -1,9 +1,12 @@
+import type { RelayDO } from './relay-do';
 import type { RoomDO } from './room-do';
 import type { TicketLedger } from './ledger';
 
 export interface Env {
   readonly ASSETS: Fetcher;
   readonly ROOMS: DurableObjectNamespace<RoomDO>;
+  /** Relay rooms for the Unity build. */
+  readonly RELAYS: DurableObjectNamespace<RelayDO>;
   readonly LEDGER: DurableObjectNamespace<TicketLedger>;
   /** Lobby that issues tickets, e.g. https://game.yanchen.app. */
   readonly LOBBY_ORIGIN: string;

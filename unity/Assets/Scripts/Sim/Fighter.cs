@@ -34,6 +34,24 @@ namespace PixelBrawl.Sim
             Hp = def.MaxHp;
         }
 
+        // Folds every field that changes during a match into an FNV-1a hash.
+        public uint Hash(uint h)
+        {
+            h = SimHash.Add(h, X);
+            h = SimHash.Add(h, Y);
+            h = SimHash.Add(h, Vx);
+            h = SimHash.Add(h, Vy);
+            h = SimHash.Add(h, Facing);
+            h = SimHash.Add(h, Hp);
+            h = SimHash.Add(h, (int)Action);
+            h = SimHash.Add(h, ActionTick);
+            h = SimHash.Add(h, ComboStep);
+            h = SimHash.Add(h, Stun);
+            h = SimHash.Add(h, Invuln);
+            h = SimHash.Add(h, (MoveHit ? 1 : 0) | (AirAttackUsed ? 2 : 0) | (comboBuffered ? 4 : 0) | (jumpCutAvailable ? 8 : 0));
+            return h;
+        }
+
         public bool Grounded => Y <= 0f;
         public bool IsKo => Action == FighterAction.Ko;
         public bool Airborne => !Grounded;

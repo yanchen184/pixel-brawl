@@ -42,6 +42,18 @@ namespace PixelBrawl.Sim
             if (skipCountdown) Phase = MatchPhase.Fight;
         }
 
+        public uint Hash()
+        {
+            uint h = SimHash.Seed;
+            h = SimHash.Add(h, (int)Phase);
+            h = SimHash.Add(h, PhaseTick);
+            h = SimHash.Add(h, Hitstop);
+            h = SimHash.Add(h, Winner);
+            h = SimHash.Add(h, FightTicks);
+            h = Fighters[0].Hash(h);
+            return Fighters[1].Hash(h);
+        }
+
         public int CountdownSecondsLeft =>
             Phase == MatchPhase.Countdown ? (SimConstants.CountdownTicks - PhaseTick + 59) / 60 : 0;
 
