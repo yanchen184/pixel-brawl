@@ -8,6 +8,8 @@
 
 線上：瀏覽器 ⇄ WebSocket ⇄ Cloudflare Worker（`worker/`）→ 每房一個 Durable Object 跑同一套 `src/logic` → 快照／差量 + 事件廣播回各瀏覽器
 
+Unity 6 重做試作在 [`unity/`](unity/README.md)，與此 TS 版分開建置與部署。
+
 ## 安裝與開發
 
 1. `git clone https://github.com/yanchen184/pixel-brawl.git && cd pixel-brawl`
