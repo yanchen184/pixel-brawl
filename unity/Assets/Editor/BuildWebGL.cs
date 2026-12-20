@@ -23,7 +23,7 @@ namespace PixelBrawl.EditorTools
             int exitCode;
             try
             {
-                SceneBuilder.EnsureMainScene();
+                SceneBuilder.RebuildMainScene();
                 ApplyWebGLSettings();
                 exitCode = Build() ? 0 : 1;
             }

@@ -1,7 +1,10 @@
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using PixelBrawl.Game;
+using PixelBrawl.View;
 using UnityEngine;
+using UnityEngine.U2D;
 
 namespace PixelBrawl.EditorTools
 {
@@ -11,21 +14,39 @@ namespace PixelBrawl.EditorTools
         const string SpritePath = "Assets/Art/Square.png";
         const int SpritePixels = 8;
 
-        static readonly Color BackgroundColor = new Color32(0x1d, 0x1b, 0x2e, 0xff);
-        static readonly Color FloorColor = new Color32(0x4a, 0x3f, 0x5c, 0xff);
-        static readonly Color PlayerColor = new Color32(0xf2, 0xb1, 0x3c, 0xff);
+        const string MaterialPath = "Assets/Materials/SpriteFlash.mat";
+        const string AtlasJsonPath = "Assets/Art/Fighters/fighters.json";
+        const float StageBottom = -3.875f;
+
+        // Top row of pier-far.png and bottom row of pier-floor.png.
+        static readonly Color SkyColor = new Color32(150, 68, 69, 255);
+        static readonly Color UnderFloorColor = new Color32(54, 46, 92, 255);
 
         [MenuItem("Pixel Brawl/Rebuild Main Scene")]
         public static void RebuildMainScene()
         {
             Sprite square = EnsureSquareSprite();
+            Material flash = EnsureFlashMaterial();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            CreateCamera();
-            CreateBlock("Floor", square, FloorColor, new Vector2(0f, -3.5f), new Vector2(18f, 1f));
-            CreateBlock("WallLeft", square, FloorColor, new Vector2(-9.5f, 0f), new Vector2(1f, 10f));
-            CreateBlock("WallRight", square, FloorColor, new Vector2(9.5f, 0f), new Vector2(1f, 10f));
-            CreatePlayer(square);
+            CameraRig rig = CreateCamera();
+            rig.layers = new[]
+            {
+                StageLayer("pier-far", -30, 0.25f),
+                StageLayer("pier-mid", -20, 0.55f),
+                StageLayer("pier-floor", -10, 1f),
+            };
+            CreateFiller(square);
+
+            var fighters = new GameObject("Fighters").transform;
+            var views = new[] { CreateFighter("P1", fighters, flash), CreateFighter("P2", fighters, flash) };
+
+            var director = new GameObject("Director").AddComponent<GameDirector>();
+            director.atlasJson = Load<TextAsset>(AtlasJsonPath);
+            director.atlasTexture = Load<Texture2D>(ArtImporter.FighterAtlas);
+            director.square = square;
+            director.views = views;
+            director.rig = rig;
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -33,9 +54,75 @@ namespace PixelBrawl.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        public static void EnsureMainScene()
+        static T Load<T>(string path) where T : Object
         {
-            if (!File.Exists(ScenePath)) RebuildMainScene();
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset == null) throw new FileNotFoundException($"Missing asset {path}");
+            return asset;
+        }
+
+        static Material EnsureFlashMaterial()
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+            if (material != null) return material;
+            Shader shader = Shader.Find("PixelBrawl/SpriteFlash");
+            if (shader == null) throw new FileNotFoundException("Shader PixelBrawl/SpriteFlash not found");
+            Directory.CreateDirectory(Path.GetDirectoryName(MaterialPath));
+            material = new Material(shader);
+            AssetDatabase.CreateAsset(material, MaterialPath);
+            return material;
+        }
+
+        static CameraRig CreateCamera()
+        {
+            var go = new GameObject("Main Camera") { tag = "MainCamera" };
+            go.transform.position = new Vector3(0f, 2.5f, -10f);
+            var camera = go.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 5f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = SkyColor;
+            var ppc = go.AddComponent<PixelPerfectCamera>();
+            ppc.assetsPPU = (int)ArtImporter.PixelsPerUnit;
+            ppc.refResolutionX = 640;
+            ppc.refResolutionY = 320;
+            ppc.upscaleRT = false;
+            ppc.pixelSnapping = true;
+            ppc.cropFrameX = false;
+            ppc.cropFrameY = false;
+            ppc.stretchFill = false;
+            return go.AddComponent<CameraRig>();
+        }
+
+        static CameraRig.Layer StageLayer(string file, int order, float factor)
+        {
+            var go = new GameObject(file);
+            go.transform.position = new Vector3(0f, StageBottom, 0f);
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = Load<Sprite>(ArtImporter.StageDir + file + ".png");
+            renderer.sortingOrder = order;
+            return new CameraRig.Layer { transform = go.transform, factor = factor };
+        }
+
+        static void CreateFiller(Sprite square)
+        {
+            const float height = 40f;
+            var go = new GameObject("UnderFloor");
+            go.transform.position = new Vector3(0f, StageBottom - height * 0.5f, 0f);
+            go.transform.localScale = new Vector3(200f, height, 1f);
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = square;
+            renderer.color = UnderFloorColor;
+            renderer.sortingOrder = -9;
+        }
+
+        static FighterView CreateFighter(string name, Transform parent, Material flash)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sharedMaterial = flash;
+            return go.AddComponent<FighterView>();
         }
 
         static Sprite EnsureSquareSprite()
@@ -62,41 +149,6 @@ namespace PixelBrawl.EditorTools
             importer.SaveAndReimport();
 
             return AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath);
-        }
-
-        static void CreateCamera()
-        {
-            var go = new GameObject("Main Camera") { tag = "MainCamera" };
-            go.transform.position = new Vector3(0f, 0f, -10f);
-            var camera = go.AddComponent<Camera>();
-            camera.orthographic = true;
-            camera.orthographicSize = 5f;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = BackgroundColor;
-            go.AddComponent<CameraFit>();
-        }
-
-        static GameObject CreateBlock(string name, Sprite sprite, Color color, Vector2 position, Vector2 size)
-        {
-            var go = new GameObject(name);
-            go.transform.position = position;
-            go.transform.localScale = new Vector3(size.x, size.y, 1f);
-            var renderer = go.AddComponent<SpriteRenderer>();
-            renderer.sprite = sprite;
-            renderer.color = color;
-            go.AddComponent<BoxCollider2D>();
-            return go;
-        }
-
-        static void CreatePlayer(Sprite sprite)
-        {
-            var go = CreateBlock("Player", sprite, PlayerColor, new Vector2(0f, 0f), Vector2.one);
-            var body = go.AddComponent<Rigidbody2D>();
-            body.gravityScale = 3f;
-            body.freezeRotation = true;
-            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
-            body.interpolation = RigidbodyInterpolation2D.Interpolate;
-            go.AddComponent<PlayerController>();
         }
     }
 }
