@@ -27,7 +27,7 @@
 - **THEN** `Build/WebGL/Build/` 內的 framework、data、wasm 皆為 `.br` 檔
 
 ### Requirement: Precompressed responses
-部署 Worker 對 `.br` 檔 SHALL 回 `Content-Encoding: br`（`unity/deploy/worker.js:28`），`.wasm.br` SHALL 回 `Content-Type: application/wasm`（`unity/deploy/worker.js:7`），並 SHALL 原樣送出已壓縮的內容、不再壓縮一次（`unity/deploy/worker.js:33`）。
+部署 Worker 對 `.br` 檔 SHALL 回 `Content-Encoding: br`（`unity/deploy/worker.js:29`），`.wasm.br` SHALL 回 `Content-Type: application/wasm`（`unity/deploy/worker.js:7`），並 SHALL 原樣送出已壓縮的內容、不再壓縮一次（`unity/deploy/worker.js:34`）。
 
 #### Scenario: Brotli framework file
 - **WHEN** 瀏覽器要求 `/Build/<hash>.framework.js.br`

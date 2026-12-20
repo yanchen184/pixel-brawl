@@ -11,6 +11,8 @@ const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 const FRAME_MS = 1000 / 60;
 /** Ticks the loop may run in one timer callback after a stall. */
 const MAX_CATCHUP_TICKS = 8;
+/** Clients ping every 2 s; a socket silent for this long is closed and its seat counts as disconnected. */
+const SILENT_CLOSE_MS = 6000;
 
 interface Meta {
   readonly code: string;
@@ -22,6 +24,7 @@ interface Conn {
   readonly limiter: RateLimiter;
   strikes: number;
   helloTimer: ReturnType<typeof setTimeout> | null;
+  lastSeen: number;
 }
 
 const json = (status: number, body: unknown): Response =>
@@ -65,7 +68,7 @@ export class RelayDO extends DurableObject<Env> {
   }
 
   private attach(ws: WebSocket): void {
-    const conn: Conn = { playerId: null, limiter: new RateLimiter(MESSAGE_BURST, MESSAGES_PER_SECOND, Date.now()), strikes: 0, helloTimer: null };
+    const conn: Conn = { playerId: null, limiter: new RateLimiter(MESSAGE_BURST, MESSAGES_PER_SECOND, Date.now()), strikes: 0, helloTimer: null, lastSeen: Date.now() };
     conn.helloTimer = setTimeout(() => {
       if (!conn.playerId) ws.close(CLOSE.unauthorized, '沒有收到登入票證');
     }, HELLO_TIMEOUT_MS);
@@ -98,6 +101,7 @@ export class RelayDO extends DurableObject<Env> {
   }
 
   private async onMessage(ws: WebSocket, conn: Conn, data: unknown): Promise<void> {
+    conn.lastSeen = Date.now();
     if (!conn.limiter.take(Date.now())) {
       this.reject(ws, conn, 'rate-limited', '傳送太頻繁');
       return;
@@ -220,10 +224,23 @@ export class RelayDO extends DurableObject<Env> {
     this.loop = null;
   }
 
+  private closeSilent(now: number): void {
+    for (const [ws, conn] of [...this.conns]) {
+      if (now - conn.lastSeen < SILENT_CLOSE_MS) continue;
+      try {
+        ws.close(CLOSE.silent, '連線逾時');
+      } catch {
+        // The socket is already closed; onClose below still releases the seat.
+      }
+      this.onClose(ws, conn);
+    }
+  }
+
   private frame(): void {
     const room = this.room;
     if (!room) return;
     const now = Date.now();
+    this.closeSilent(now);
     this.budget = Math.min(this.budget + (now - this.lastFrame) / FRAME_MS, MAX_CATCHUP_TICKS);
     this.lastFrame = now;
     while (this.budget >= 1 && room.phase === 'playing') {

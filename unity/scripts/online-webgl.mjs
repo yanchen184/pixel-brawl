@@ -118,6 +118,14 @@ async function touchPad(page, cdp) {
     await page.waitForTimeout(50);
     active.delete(2);
     await send("touchEnd");
+    // CDP touchEnd lifts every finger, so a held stick is pressed again at its origin and pushed back out.
+    if (active.has(1)) {
+      const out = active.get(1);
+      active.set(1, { ...stick });
+      await send("touchStart");
+      active.set(1, out);
+      await send("touchMove");
+    }
   };
   return {
     stick,
@@ -174,8 +182,15 @@ async function newPlayer(browser, tag, index) {
     await page.waitForURL(`${LOBBY}/`, { timeout: 30_000 });
     log(`${tag}: signed in to the lobby`);
   }
-  const shot = (label) => page.screenshot({ path: join(outDir, `${scenario}-${VIEW}-${tag}-${label}.png`), mask: MASK.map((s) => page.locator(s)) });
-  return { tag, context, page, cdp, errors, shot, hashes: new Map() };
+  const player = { tag, context, page, cdp, errors, hashes: new Map() };
+  player.shot = (label) => player.page.screenshot({ path: join(outDir, `${scenario}-${VIEW}-${tag}-${label}.png`), mask: MASK.map((s) => player.page.locator(s)) });
+  player.adopt = async (next) => {
+    next.on("pageerror", (e) => errors.push(String(e)));
+    next.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    player.page = next;
+    player.cdp = await context.newCDPSession(next);
+  };
+  return player;
 }
 
 const net = (page) => page.evaluate(() => {
@@ -198,8 +213,11 @@ async function openHost(p) {
     await p.shot("lobby-card");
     const href = await card.getAttribute("href");
     log(`host: lobby card links to ${href}`);
+    const opened = p.context.waitForEvent("page", { timeout: 30_000 });
     await card.click();
-    await p.page.waitForURL((u) => u.href.startsWith(gameUrl), { timeout: 30_000 });
+    const tab = await opened;
+    await tab.waitForURL((u) => u.href.startsWith(gameUrl), { timeout: 30_000 });
+    await p.adopt(tab);
   }
   const t0 = Date.now();
   await waitUnity(p);
