@@ -44,6 +44,10 @@ relay 房 SHALL 每 tick 廣播一個 frame，內含兩個座位的輸入；客�
 - **WHEN** 對手關掉分頁，但伺服器沒收到 WebSocket 關閉通知
 - **THEN** 6 秒後伺服器關閉該連線並開始計算 15 秒寬限
 
+#### Scenario: Slow but live connection
+- **WHEN** 連線有 100 ms 延遲與 2% 掉包，但每 2 秒仍送出 ping（`unity/Assets/WebGLTemplates/PixelBrawl/net.js:57`）
+- **THEN** 每則訊息都更新最後收到時間（`worker/relay-do.ts:104`），連線不會被關閉，對戰打到 KO
+
 ### Requirement: Touch stick at rest
 觸控版 SHALL 在左下角常駐顯示 112 CSS px 的靜止搖桿（`unity/Assets/WebGLTemplates/PixelBrawl/ui.css:60`），觸碰時改為不透明。視窗寬度 1200px 以上 SHALL 放大 HUD 名稱、血條與計時器（`unity/Assets/WebGLTemplates/PixelBrawl/ui.css:39`）。
 
