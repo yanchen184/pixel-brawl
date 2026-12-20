@@ -39,3 +39,10 @@
 #### Scenario: Jump buffer
 - **WHEN** 方塊落地前 0.1 秒內按下跳
 - **THEN** 方塊落地當下起跳
+
+### Requirement: Arena framing
+主鏡頭 SHALL 在任何寬高比下把整個場地（x -10～10、y -4～5，`unity/Assets/Scripts/CameraFit.cs:10`）放進畫面：正交大小取場地半高與「場地半寬 ÷ 畫面寬高比」的較大者（`unity/Assets/Scripts/CameraFit.cs:28`），鏡頭下緣對齊場地下緣（`unity/Assets/Scripts/CameraFit.cs:32`）。場景產生器 SHALL 把此元件掛在主鏡頭上（`unity/Assets/Editor/SceneBuilder.cs:76`）。
+
+#### Scenario: Portrait phone
+- **WHEN** 以 390×844 視窗開啟
+- **THEN** 左右兩面牆都在畫面內，方塊右移到牆邊前都不會離開畫面

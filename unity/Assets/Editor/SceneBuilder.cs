@@ -73,6 +73,7 @@ namespace PixelBrawl.EditorTools
             camera.orthographicSize = 5f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = BackgroundColor;
+            go.AddComponent<CameraFit>();
         }
 
         static GameObject CreateBlock(string name, Sprite sprite, Color color, Vector2 position, Vector2 size)
