@@ -1,14 +1,14 @@
 # pixel-brawl verification
 
-Run at: 2026-12-21T20:34:39.688Z
+Run at: 2026-12-21T22:11:02.766Z
 Result: 38/38 passed
 
 - PASS zip has index.html at its root
-- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 27 files, 1.6 MB
+- PASS zip within CrazyGames limits (<=1500 files, <=250 MB) — 27 files, 1.7 MB
 - PASS SDK runs in local mode
 - PASS title screen in English — A 2.5D pixel brawl at the dusk harbor /  / Play Arcade / Lv 2
 - PASS online play is hidden
-- PASS initial download before gameplay start <= 20 MB — {"atMs":4384,"gameBytes":1730962,"sdkBytes":30101,"gameRequests":26}
+- PASS initial download before gameplay start <= 20 MB — {"atMs":1741,"gameBytes":1736547,"sdkBytes":30101,"gameRequests":26}
 - PASS tutorial shown in fight 1
 - PASS tutorial can be skipped
 - PASS gameplay stop when the fight ends
@@ -34,7 +34,7 @@ Result: 38/38 passed
 - PASS second loss offers no second rewarded ad
 - PASS no 404s (run B)
 - PASS no page errors (run B)
-- PASS SDK event order: loading start, loading stop, gameplay start, gameplay stop — game loading start, game loading stop, gameplay start, gameplay stop, midgame ad, gameplay start, gameplay stop, gameplay start, gameplay stop, gameplay start, gameplay stop, gameplay start, gameplay stop, gameplay start, happytime, gameplay stop
+- PASS SDK event order: loading start, loading stop, gameplay start, gameplay stop — game loading start, game loading stop, gameplay start, gameplay stop, midgame ad, gameplay start, gameplay stop, gameplay stop, rewarded ad, gameplay start, gameplay stop, gameplay stop, gameplay start, gameplay stop, gameplay stop, gameplay start, gameplay stop, gameplay start, gameplay stop, gameplay start, gameplay stop, gameplay start, happytime, gameplay stop
 - PASS muteAudio=true: game stays silent
 - PASS 800x450: Play Arcade and Free Battle inside the frame
 - PASS 800x450 title: all text >= 11px — 12px span.cg-lock "Lv 2"
@@ -44,27 +44,38 @@ Result: 38/38 passed
 
 Blocked external requests: 0
 Page errors: 0
-Console errors: 0
+Console errors: 3
+  - %cHTML5 SDK background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white; gameplayStart() call throttled, delay 1000
+  - %cHTML5 SDK background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white; gameplayStart() call throttled, delay 1000
+  - %cHTML5 SDK background-color: #6842FF; border-radius: 3px; padding: 0px 4px; color: white; gameplayStart() call throttled, delay 1000
 
 ## Initial download
 
-`{"atMs":4384,"gameBytes":1730962,"sdkBytes":30101,"gameRequests":26}`
+`{"atMs":1741,"gameBytes":1736547,"sdkBytes":30101,"gameRequests":26}`
 
 ## SDK events (run A)
 
-- 0.5s game loading start
-- 0.7s game loading stop
-- 4.4s gameplay start
-- 10.2s gameplay stop
-- 60.5s midgame ad
-- 65.5s gameplay start
-- 69.0s gameplay stop
-- 91.4s gameplay start
-- 93.2s gameplay stop
-- 94.0s gameplay start
-- 95.9s gameplay stop
-- 96.9s gameplay start
-- 98.6s gameplay stop
-- 100.2s gameplay start
-- 102.6s happytime
-- 102.6s gameplay stop
+- 0.4s game loading start
+- 0.5s game loading stop
+- 1.7s gameplay start
+- 6.4s gameplay stop
+- 6.8s midgame ad
+- 11.8s gameplay start
+- 11.8s gameplay stop
+- 17.0s gameplay stop
+- 43.5s rewarded ad
+- 48.5s gameplay start
+- 48.5s gameplay stop
+- 53.1s gameplay stop
+- 80.1s gameplay start
+- 80.1s gameplay stop
+- 84.0s gameplay stop
+- 111.8s gameplay start
+- 113.3s gameplay stop
+- 113.6s gameplay start
+- 115.2s gameplay stop
+- 115.7s gameplay start
+- 117.3s gameplay stop
+- 117.5s gameplay start
+- 119.1s happytime
+- 119.1s gameplay stop

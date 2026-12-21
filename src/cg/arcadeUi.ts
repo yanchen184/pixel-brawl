@@ -1,16 +1,21 @@
-import { CHAR_IDS, type CharId, type Team } from '../logic';
+import { CHAR_IDS, type CharId, type MatchRule, type Team } from '../logic';
 import type { MatchConfig } from '../app/roster';
-import { L, charName, specialLabel } from '../i18n';
+import { L, charName, specialLabel, stageName } from '../i18n';
 import { ARCADE_LENGTH, arcadeLadder, fightConfig, rivalsOf, type ArcadeFight } from './arcade';
 import { cg } from './bridge';
 import {
   CHAR_UNLOCK_LEVEL,
+  challengeFor,
   dayKey,
   isCharUnlocked,
   levelBar,
   lockedSpecials,
+  nextUnlock,
   parseProgress,
+  recordChallenge,
   recordFight,
+  visit,
+  type DailyChallenge,
   type Gains,
   type Progress,
 } from './progress';
@@ -64,6 +69,25 @@ function dailyText(p: Progress): string {
   return d.done ? `${goal} ✓` : `${goal} ${d.count}/${d.target}`;
 }
 
+function ruleText(rule: MatchRule): string {
+  return {
+    heavy: L('重擊：所有攻擊傷害 1.5 倍', 'Heavy hits: every hit deals 1.5x damage'),
+    fullMeter: L('滿氣：開場 MP 全滿', 'Full meter: everyone starts with full MP'),
+    lastStand: L('背水：你只剩一半 HP', 'Last stand: you start at half HP'),
+  }[rule];
+}
+
+/** The next unlock goal for the result screen, or '' when everything is open. */
+function nextUnlockText(p: Progress, char: CharId): string {
+  const next = nextUnlock(p, char);
+  if (!next) return '';
+  if (next.kind === 'char') {
+    return L(`下一個解鎖：${charName(next.id)}（Lv ${next.level}，還差 ${next.xpLeft} XP）`, `Next unlock: ${charName(next.id)} at Lv ${next.level} (${next.xpLeft} XP to go)`);
+  }
+  const wins = next.winsLeft;
+  return L(`下一個解鎖：${specialLabel(char, next.id)}（再贏 ${wins} 場）`, `Next unlock: ${specialLabel(char, next.id)} (${wins} more ${wins === 1 ? 'win' : 'wins'})`);
+}
+
 function tutorialText(): string {
   return cg().deviceType === 'desktop'
     ? L('WASD 或方向鍵移動・J 攻・K 跳・L 防・按住防再按方向＋攻出必殺', 'Move: WASD or arrows · J attack · K jump · L guard · Special: hold guard, tap a direction, then attack')
@@ -74,6 +98,8 @@ function tutorialText(): string {
 export class CgArcade {
   private progress: Progress;
   private run: Run | null = null;
+  /** Set while today's challenge fight is running. */
+  private challenge: DailyChallenge | null = null;
   private picked: CharId;
   private lastMidgame = 0;
   private specials = 0;
@@ -105,7 +131,7 @@ export class CgArcade {
   }
 
   get active(): boolean {
-    return this.run !== null;
+    return this.run !== null || this.challenge !== null;
   }
 
   /** Shows or hides the arcade result layer. */
@@ -120,6 +146,7 @@ export class CgArcade {
 
   leave(): void {
     this.run = null;
+    this.challenge = null;
     this.tutorialEl.hidden = true;
   }
 
@@ -145,7 +172,71 @@ export class CgArcade {
     level.append(el('span', 'cg-lv', `Lv ${bar.level}`), meter, el('span', 'cg-streak', L(`連續 ${p.streak.days} 天`, `${p.streak.days}-day streak`)));
     const info = el('p', 'cg-daily', dailyText(p));
     const record = el('p', 'cg-best', best > 0 ? L(`最佳：第 ${best} 戰・破關 ${p.clears[this.picked]} 次`, `Best: fight ${best} · clears ${p.clears[this.picked]}`) : '');
-    this.panel.replaceChildren(play, roster, level, info, record, free);
+    this.panel.replaceChildren(play, roster, level, info, this.challengeButton(), record, free);
+  }
+
+  private challengeButton(): HTMLButtonElement {
+    const today = challengeFor(dayKey(new Date()), this.picked);
+    const done = this.progress.challenge.day === today.day && this.progress.challenge.won;
+    const b = button('', 'cg-challenge', false, () => this.startChallenge());
+    b.classList.add('cg-challenge');
+    b.append(
+      el('strong', '', `${L('每日挑戰', 'Daily challenge')}${done ? ' ✓' : ''}`),
+      el('span', '', L(`對手 ${charName(today.rival)}・${stageName(today.stage)}`, `vs ${charName(today.rival)} · ${stageName(today.stage)}`)),
+      el('span', '', ruleText(today.rule)),
+    );
+    return b;
+  }
+
+  /** Starts today's challenge with the picked fighter. */
+  startChallenge(): void {
+    this.progress = visit(this.progress, dayKey(new Date()));
+    const c = challengeFor(this.progress.challenge.day, this.picked);
+    this.run = null;
+    this.challenge = c;
+    this.specials = 0;
+    this.tutorialEl.hidden = true;
+    this.deps.start({
+      mode: '1v1',
+      p1Char: this.picked,
+      p2Char: this.picked,
+      p2: 'off',
+      seed: Math.floor(Math.random() * 2 ** 31),
+      autoP1: false,
+      level: c.level,
+      stage: c.stage,
+      friendlyFire: false,
+      cpuChars: [c.rival],
+      p1Locked: lockedSpecials(this.progress, this.picked),
+      rule: c.rule,
+    });
+  }
+
+  private finishChallenge(c: DailyChallenge, won: boolean): void {
+    const first = won && !this.progress.challenge.won;
+    const { progress, gains } = recordChallenge(this.progress, won);
+    this.progress = progress;
+    this.save();
+    const level = levelBar(this.progress.xp).level;
+    const panel = el('div', 'panel');
+    const head = el('h2', '', won ? L('挑戰成功！', 'Challenge won!') : L('挑戰失敗', 'Challenge lost'));
+    head.dataset.testid = 'cg-result-title';
+    const list = el('ul', 'cg-gains');
+    const lines = [
+      L(`對手：${charName(c.rival)}・${ruleText(c.rule)}`, `Rival: ${charName(c.rival)} · ${ruleText(c.rule)}`),
+      `+${gains.xp} XP${first ? L('（今日挑戰獎勵）', ' (daily challenge bonus)') : ''}${gains.levelUp ? L(`・升到 Lv ${level}`, ` · Level up! Lv ${level}`) : ''}`,
+      ...gains.newChars.map((ch) => L(`新角色解鎖：${charName(ch)}`, `New fighter unlocked: ${charName(ch)}`)),
+      nextUnlockText(this.progress, this.picked),
+    ].filter(Boolean);
+    for (const line of lines) list.append(el('li', '', line));
+    const actions = el('div', 'actions');
+    actions.append(
+      button(won ? L('再打一次', 'Play again') : L('再一局', 'Try again'), 'cg-again', true, () => this.startChallenge()),
+      button(L('回標題', 'Title'), 'cg-title-btn', false, () => this.toTitle()),
+    );
+    panel.append(head, list, actions);
+    this.resultEl.replaceChildren(panel);
+    this.deps.showResult();
   }
 
   private rosterButton(id: CharId): HTMLButtonElement {
@@ -202,6 +293,10 @@ export class CgArcade {
 
   /** Called when an arcade fight ends. Shows the arcade result screen. */
   finish(winner: Team | -1 | null): void {
+    if (this.challenge) {
+      this.finishChallenge(this.challenge, winner === 0);
+      return;
+    }
     const run = this.run;
     if (!run) return;
     if (run.index === 0) this.endTutorial();
@@ -225,7 +320,8 @@ export class CgArcade {
       ...gains.newChars.map((c) => L(`新角色解鎖：${charName(c)}`, `New fighter unlocked: ${charName(c)}`)),
       ...gains.newSpecials.map((s) => L(`新必殺解鎖：${specialLabel(run.char, s)}`, `New special unlocked: ${specialLabel(run.char, s)}`)),
       ...(gains.dailyDone ? [L('今日目標達成！', 'Daily goal complete!')] : []),
-    ];
+      nextUnlockText(this.progress, run.char),
+    ].filter(Boolean);
     const panel = el('div', 'panel');
     const head = el('h2', '', title);
     head.dataset.testid = 'cg-result-title';
@@ -246,6 +342,7 @@ export class CgArcade {
     } else if (!run.continued) {
       actions.append(
         button(L('看廣告接關', 'Continue (watch ad)'), 'cg-continue', true, () => void this.continueRun(actions)),
+        button(L('再一局', 'Play again'), 'cg-retry', false, () => this.startRun(run.char)),
         button(L('放棄', 'Give up'), 'cg-giveup', false, () => this.toTitle()),
       );
     } else {

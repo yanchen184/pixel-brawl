@@ -154,7 +154,8 @@ function freeze(f: Fighter | undefined, ticks: number): void {
  * Applies one hit to a target and records the matching event.
  * `attacker` (melee only) shares the hit-stop with the target.
  */
-export function applyHit(s: GameState, t: Fighter, hit: HitSpec, attacker?: Fighter): void {
+export function applyHit(s: GameState, t: Fighter, base: HitSpec, attacker?: Fighter): void {
+  const hit = s.damageScale ? { ...base, damage: Math.round(base.damage * s.damageScale) } : base;
   const ex = t.x - hit.facing * 4;
   const ey = t.y + 22;
   const weight = CHARACTERS[t.charId].weight;

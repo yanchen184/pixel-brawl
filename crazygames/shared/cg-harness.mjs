@@ -21,7 +21,7 @@ const AUDIO_PROBE = `(() => {
     [...document.querySelectorAll('audio,video')].every((m) => m.paused || m.muted || m.volume === 0);
 })();`;
 
-/** Saves a screenshot with CSS animations stopped; with software WebGL, animated pages can take over 30 s to capture. */
+/** Saves a screenshot with CSS animations stopped. */
 export function shot(page, file) {
   return page.screenshot({ path: file, animations: 'disabled', timeout: 60000 });
 }
@@ -29,7 +29,7 @@ export function shot(page, file) {
 /** Opens a page with the real CrazyGames SDK allowed and records SDK events and network bytes. */
 export async function openCrazy(url, { viewport = { width: 1280, height: 720 }, isMobile = false, hasTouch = false } = {}) {
   const browser = await chromium.launch({
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
+    args: ['--autoplay-policy=no-user-gesture-required'],
   });
   // CG_SCALE renders screenshots at a higher pixel density (used for store covers).
   const context = await browser.newContext({ viewport, isMobile, hasTouch, deviceScaleFactor: Number(process.env.CG_SCALE) || 1 });

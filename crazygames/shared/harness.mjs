@@ -76,7 +76,7 @@ export function serve(root) {
  * Records blocked URLs, page errors, console errors and 404s for the report.
  */
 export async function openOffline(url, { viewport, isMobile = false, hasTouch = false } = {}) {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch();
   const context = await browser.newContext({ viewport, isMobile, hasTouch, deviceScaleFactor: 1 });
   const log = { blocked: [], pageErrors: [], consoleErrors: [], notFound: [] };
   await context.route('**/*', (route) => {

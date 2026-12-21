@@ -2,7 +2,7 @@ export * from './types';
 export { CHARACTERS, CHAR_IDS, SPECIAL_IDS, moveTotal, specialLength } from './characters';
 export type { CharacterDef, MoveDef, SpecialDef } from './characters';
 export * from './constants';
-export { createGame } from './game';
+export { createGame, HEAVY_DAMAGE, LAST_STAND_HP } from './game';
 export { step, isResultReady } from './sim';
 export { STAGES, STAGE_IDS } from './data/stages';
 export type { StageDef, FerryDef, HazardDef } from './data/stages';

@@ -34,8 +34,16 @@ P1 SHALL 用 W A S D 移動、J 攻擊、K 跳、L 防禦；P2 SHALL 用方向�
 - **WHEN** 序列超過 26 tick 或順序錯誤
 - **THEN** 不辨識為招式（`tests/special.test.ts:21`）
 
-### Requirement: Touch controls in landscape
-觸控裝置在對戰畫面 SHALL 顯示左下搖桿與右下攻、跳、防三顆按鈕，每個可點元件 SHALL 至少 44px。直向時 SHALL 提示轉成橫向。
+### Requirement: Touch controls in both orientations
+觸控裝置在對戰畫面 SHALL 顯示左下搖桿與右下攻、跳、防三顆按鈕，每個可點元件 SHALL 至少 44px。觸控判定：CrazyGames 版看 SDK 回報的裝置類型不是 desktop，其他版本看 `(pointer: coarse)`（`src/main.ts:304`）。直向時 SHALL 不擋畫面：HUD 與戰鬥畫面在上半，搖桿與按鈕在下半，按鈕至少 56px（`src/style.css:1284`）。
+
+#### Scenario: Mobile portrait 390×844
+- **WHEN** 以 390×844 觸控裝置開始對戰
+- **THEN** 畫布底緣在畫面上半、搖桿與按鈕在下半且 ≥ 56px，HUD 卡片、畫布與按鈕互不重疊，頁面無水平捲動，能打到結算（`e2e/portrait.spec.ts:18`）
+
+#### Scenario: Four HUD cards in portrait
+- **WHEN** 以 390×844 觸控裝置開始 2v2
+- **THEN** 四張 HUD 卡片都在 0–390px 內且互不重疊（`e2e/portrait.spec.ts:98`）
 
 #### Scenario: Mobile landscape 844×390
 - **WHEN** 以 844×390 觸控裝置開始對戰

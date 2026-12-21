@@ -1,5 +1,6 @@
 // Plays fight 1 of the CrazyGames package in installed Chrome, installed Edge and a
-// 390-wide phone (portrait, then landscape), with the SDK in local mode.
+// 390x844 phone in portrait, then landscape, with the SDK in local mode. Chrome also
+// plays today's daily challenge and checks the result screen's next-unlock line.
 // Run from the repo root: node crazygames/pixel-brawl/test/browsers.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,28 +53,53 @@ for (const channel of ['chrome', 'msedge']) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
   check(`${channel}: version`, true, browser.version());
   await playFight(page, `${channel}-1440`, keyboard);
+  const gains = await page.locator('.cg-gains').innerText();
+  check(`${channel}: result shows the next unlock goal`, /Next unlock|下一個解鎖/.test(gains), gains.replace(/\n/g, ' / '));
+  check(`${channel}: result offers another run`, (await page.locator('[data-testid="cg-retry"], [data-testid="cg-next"]').count()) > 0);
+  if (channel === 'chrome') {
+    await page.getByTestId('cg-title-btn').or(page.getByTestId('cg-giveup')).first().click();
+    const label = await page.getByTestId('cg-challenge').innerText();
+    check('chrome: title shows the daily challenge', /Daily challenge|每日挑戰/.test(label), label.replace(/\n/g, ' / '));
+    await page.getByTestId('cg-challenge').click();
+    await page.waitForFunction(() => window.__brawl.screen() === 'play');
+    await page.evaluate(() => window.__brawl.arcadeWin());
+    await page.getByTestId('cg-again').waitFor();
+    const title = await page.getByTestId('cg-result-title').innerText();
+    check('chrome: daily challenge win pays the bonus', /Challenge won|挑戰成功/.test(title) && /\+120 XP/.test(await page.locator('.cg-gains').innerText()), title);
+    await page.screenshot({ path: path.join(OUT, 'chrome-1440-challenge.png') });
+  }
   await browser.close();
 }
 
 const browser = await chromium.launch({ channel: 'chrome' });
 const phone = devices['iPhone 13'];
-const ctx = await browser.newContext({ ...phone, viewport: { width: 390, height: 844 } });
-const page = await ctx.newPage();
-await page.goto(url);
-await page.getByTestId('cg-arcade').waitFor({ timeout: 20000 });
-await page.waitForTimeout(800);
-check('390 portrait: SDK reports a mobile device', (await page.evaluate(() => document.documentElement.dataset.device)) === 'mobile', await page.evaluate(() => document.documentElement.dataset.device));
-await page.screenshot({ path: path.join(OUT, 'phone-390-portrait.png') });
-await page.setViewportSize({ width: 844, height: 390 });
+const page = await (await browser.newContext({ ...phone, viewport: { width: 390, height: 844 } })).newPage();
+const measure = (p) =>
+  p.evaluate(() => {
+    const r = (q) => document.querySelector(q).getBoundingClientRect();
+    const pads = [...document.querySelectorAll('#touch .pad-btn')].map((b) => b.getBoundingClientRect());
+    return { vh: innerHeight, canvasBottom: r('#screen').bottom, stickTop: r('#stick').top, minPad: Math.min(...pads.map((b) => Math.min(b.width, b.height))) };
+  });
+let layout = null;
 let touchVisible = false;
 const touch = async (p) => {
-  const attack = p.locator('#touch [data-key="attack"]');
-  touchVisible ||= await attack.isVisible();
-  if (touchVisible) await attack.tap();
+  const box = await p.locator('#touch [data-key="attack"]').boundingBox();
+  if (box) {
+    touchVisible = true;
+    layout ??= await measure(p);
+    await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  }
   await p.waitForTimeout(100);
 };
-await playFight(page, 'phone-844x390', touch);
-check('phone: touch controls shown in play', touchVisible);
+await playFight(page, 'phone-390-portrait', touch);
+check('390 portrait: SDK reports a mobile device', (await page.evaluate(() => document.documentElement.dataset.device)) === 'mobile', await page.evaluate(() => document.documentElement.dataset.device));
+check('390 portrait: touch controls shown in play', touchVisible);
+check('390 portrait: arena in the top half, controls in the bottom half', layout !== null && layout.canvasBottom <= layout.vh / 2 && layout.stickTop >= layout.vh / 2, JSON.stringify(layout));
+check('390 portrait: touch buttons at least 56px', layout !== null && layout.minPad >= 56, `${layout?.minPad}px`);
+touchVisible = false;
+const landscape = await (await browser.newContext({ ...phone, viewport: { width: 844, height: 390 } })).newPage();
+await playFight(landscape, 'phone-844x390', touch);
+check('844x390 landscape: touch controls shown in play', touchVisible);
 await browser.close();
 server.close();
 

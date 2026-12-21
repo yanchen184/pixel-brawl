@@ -41,6 +41,13 @@
 - **WHEN** 選單把震動切到「減弱」
 - **THEN** 重擊的震動強度為 4 × 0.3
 
+### Requirement: Phone vibration
+支援 `navigator.vibrate` 的裝置上，玩家 1 被重擊時 SHALL 震 25ms、被特殊招擊中 40ms、被 KO 70ms，同一 tick 取最長者，其他事件不震（`src/app/haptics.ts:4`）。只有本機玩家的對戰會震；減少動態時 SHALL 不震（`src/main.ts:253`）。
+
+#### Scenario: Only player 1 heavy hits buzz
+- **WHEN** 同一 tick 的事件是玩家 1 被輕擊，或玩家 2 被重擊
+- **THEN** 不震；玩家 1 被重擊時震 25ms（`tests/retention.test.ts:100`）
+
 ### Requirement: Camera framing
 鏡頭 SHALL 跟隨所有存活角色，縮放介於整個場地寬（480 / 960 = 0.5 倍）到 1.8 倍，最近時角色約佔畫面高度 1/4（`src/render/camera.ts:5-7`）。畫面上方 22% SHALL 留給 HUD。每一幀，每個存活且沒掉進斷崖（y ≥ 0）的角色，從腳下影子再往下 6、到頭頂名牌再往上 6、左右各 22 的範圍 MUST 全在畫面內且在 HUD 帶之下（`src/render/camera.ts:19-21`、`src/render/camera.ts:89`）；鏡頭平滑移動後若會漏掉角色，SHALL 直接拉遠或平移補上。被擊倒的角色與正在掉落的角色不在此限。鏡頭比場景圖寬或高時，場景圖 SHALL 從底邊放大補滿畫面（`src/render/stage.ts:29`）。
 

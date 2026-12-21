@@ -18,6 +18,7 @@ import { OnlineController, type OnlineScreen, type OnlineTestInfo } from './onli
 import { IS_CG } from './platform/target';
 import { cg } from './cg/bridge';
 import { CgArcade } from './cg/arcadeUi';
+import { buzz } from './app/haptics';
 import { L, applyStaticText, setLang } from './i18n';
 import './style.css';
 
@@ -72,6 +73,7 @@ async function boot(): Promise<void> {
     document.documentElement.lang = cg().lang === 'zh' ? 'zh-Hant' : 'en';
     applyStaticText(document.body);
   }
+  watchTouchUi();
   const reducedMotion = (): boolean => prefersReducedMotion() || isShakeReduced();
   const art: Art = await loadArt(CHAR_IDS);
   const keyboard = new Keyboard(window);
@@ -248,6 +250,7 @@ async function boot(): Promise<void> {
       match.advance(dt, { p1, p2 }, (events, s) => {
         renderer.handleEvents(events, s);
         if (human) sound.play(events);
+        if (human) buzz(events, reducedMotion());
         if (human && arcade) for (const e of events) if (e.type === 'cast' && e.fighter === 0) arcade.noteCast();
       });
       if (screen === 'menu' && match.resultReady) {
@@ -295,6 +298,19 @@ async function boot(): Promise<void> {
   else if (params.start) startFromMenu();
   if (IS_CG) cg().loadingStop();
   requestAnimationFrame(frame);
+}
+
+/** Marks <html> with `touch-ui` when the on-screen controls are used: the SDK device type on CrazyGames, a coarse pointer elsewhere. */
+function watchTouchUi(): void {
+  const root = document.documentElement;
+  if (IS_CG) {
+    root.classList.toggle('touch-ui', cg().deviceType !== 'desktop');
+    return;
+  }
+  const coarse = window.matchMedia('(pointer: coarse)');
+  const sync = (): void => void root.classList.toggle('touch-ui', coarse.matches);
+  sync();
+  coarse.addEventListener('change', sync);
 }
 
 function merge(a: typeof NO_INPUT, b: typeof NO_INPUT): typeof NO_INPUT {

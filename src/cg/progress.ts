@@ -1,4 +1,4 @@
-import { CHAR_IDS, type CharId, type SpecialId } from '../logic';
+import { CHAR_IDS, STAGE_IDS, type AiLevel, type CharId, type MatchRule, type SpecialId, type StageId } from '../logic';
 
 /** Total XP needed to reach level 1, 2, 3, … */
 export const LEVEL_XP: readonly number[] = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200];
@@ -14,6 +14,7 @@ export const XP = {
   loss: 10,
   clear: 200,
   daily: 150,
+  challenge: 120,
 } as const;
 
 export type DailyKind = 'wins' | 'specials' | 'reach';
@@ -39,7 +40,28 @@ export interface Progress {
   readonly streak: { readonly days: number; readonly last: string };
   readonly tutorialDone: boolean;
   readonly lastChar: CharId;
+  /** Today's challenge: attempts and whether it was beaten. */
+  readonly challenge: ChallengeState;
 }
+
+export interface ChallengeState {
+  readonly day: string;
+  readonly tries: number;
+  readonly won: boolean;
+}
+
+/** One fixed fight per day, the same for every player: rival, stage and a rule twist. */
+export interface DailyChallenge {
+  readonly day: string;
+  readonly rival: CharId;
+  readonly stage: StageId;
+  readonly rule: MatchRule;
+  readonly level: AiLevel;
+}
+
+const CHALLENGE_RULES: readonly MatchRule[] = ['heavy', 'fullMeter', 'lastStand'];
+/** Half health is handicap enough, so that rule keeps the rival on normal. */
+const CHALLENGE_LEVEL: Readonly<Record<MatchRule, AiLevel>> = { heavy: 'hard', fullMeter: 'hard', lastStand: 'normal' };
 
 const DAILY_TARGET: Readonly<Record<DailyKind, number>> = { wins: 3, specials: 8, reach: 4 };
 const DAILY_KINDS: readonly DailyKind[] = ['wins', 'specials', 'reach'];
@@ -57,12 +79,26 @@ function previousDay(day: string): string {
   return dayKey(new Date(y, m - 1, d - 1));
 }
 
+function hashText(text: string): number {
+  let h = 0;
+  for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h;
+}
+
 /** The same goal for everyone on a given day. */
 export function dailyFor(day: string): DailyGoal {
-  let h = 0;
-  for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const h = hashText(day);
   const kind = DAILY_KINDS[h % DAILY_KINDS.length];
   return { day, kind, target: DAILY_TARGET[kind], count: 0, done: false };
+}
+
+/** Today's challenge. The rival is fixed for the day; a player using that fighter meets the next one in the roster. */
+export function challengeFor(day: string, player: CharId): DailyChallenge {
+  const h = hashText(`${day}#challenge`);
+  const pick = CHAR_IDS[(h >>> 4) % CHAR_IDS.length];
+  const rival = pick === player ? CHAR_IDS[(CHAR_IDS.indexOf(pick) + 1) % CHAR_IDS.length] : pick;
+  const rule = CHALLENGE_RULES[h % CHALLENGE_RULES.length];
+  return { day, rival, stage: STAGE_IDS[(h >>> 8) % STAGE_IDS.length], rule, level: CHALLENGE_LEVEL[rule] };
 }
 
 export function newProgress(today: string): Progress {
@@ -75,6 +111,7 @@ export function newProgress(today: string): Progress {
     streak: { days: 1, last: today },
     tutorialDone: false,
     lastChar: 'bram',
+    challenge: { day: today, tries: 0, won: false },
   };
 }
 
@@ -101,9 +138,36 @@ export function lockedSpecials(p: Progress, id: CharId): SpecialId[] {
 /** Rolls the daily goal and streak forward to `today`. Unchanged when already on today. */
 export function visit(p: Progress, today: string): Progress {
   const daily = p.daily.day === today ? p.daily : dailyFor(today);
-  if (p.streak.last === today) return daily === p.daily ? p : { ...p, daily };
+  const challenge = p.challenge.day === today ? p.challenge : { day: today, tries: 0, won: false };
+  const rolled = daily === p.daily && challenge === p.challenge ? p : { ...p, daily, challenge };
+  if (p.streak.last === today) return rolled;
   const days = p.streak.last === previousDay(today) ? p.streak.days + 1 : 1;
-  return { ...p, daily, streak: { days, last: today } };
+  return { ...rolled, streak: { days, last: today } };
+}
+
+/** Applies one daily-challenge fight. The XP bonus is paid once per day. */
+export function recordChallenge(p: Progress, won: boolean): { readonly progress: Progress; readonly gains: Gains } {
+  const first = won && !p.challenge.won;
+  const xpGain = first ? XP.challenge : XP.loss;
+  const xp = p.xp + xpGain;
+  const next: Progress = { ...p, xp, challenge: { ...p.challenge, tries: p.challenge.tries + 1, won: p.challenge.won || won } };
+  const newChars = CHAR_IDS.filter((c) => !isCharUnlocked(p, c) && isCharUnlocked(next, c));
+  return { progress: next, gains: { xp: xpGain, levelUp: levelOf(xp) > levelOf(p.xp), newChars, newSpecials: [], dailyDone: false } };
+}
+
+/** The next thing to unlock: a fighter by level first, then a special of `char` by wins. Null when everything is open. */
+export type NextUnlock =
+  | { readonly kind: 'char'; readonly id: CharId; readonly level: number; readonly xpLeft: number }
+  | { readonly kind: 'special'; readonly id: SpecialId; readonly winsLeft: number };
+
+export function nextUnlock(p: Progress, char: CharId): NextUnlock | null {
+  const lockedChar = [...CHAR_IDS].filter((c) => !isCharUnlocked(p, c)).sort((a, b) => CHAR_UNLOCK_LEVEL[a] - CHAR_UNLOCK_LEVEL[b])[0];
+  if (lockedChar) {
+    const level = CHAR_UNLOCK_LEVEL[lockedChar];
+    return { kind: 'char', id: lockedChar, level, xpLeft: LEVEL_XP[level - 1] - p.xp };
+  }
+  const special = lockedSpecials(p, char).sort((a, b) => SPECIAL_UNLOCK_WINS[a] - SPECIAL_UNLOCK_WINS[b])[0];
+  return special ? { kind: 'special', id: special, winsLeft: SPECIAL_UNLOCK_WINS[special] - p.wins[char] } : null;
 }
 
 export interface FightReport {
@@ -181,6 +245,9 @@ export function parseProgress(raw: string | null, today: string): Progress {
       : fresh.daily;
   const s = isRecord(data.streak) ? data.streak : {};
   const lastChar = CHAR_IDS.includes(data.lastChar as CharId) ? (data.lastChar as CharId) : 'bram';
+  const c = isRecord(data.challenge) ? data.challenge : {};
+  const challenge: ChallengeState =
+    typeof c.day === 'string' ? { day: c.day, tries: Math.floor(num(c.tries, 0)), won: c.won === true } : fresh.challenge;
   return visit(
     {
       xp: Math.floor(num(data.xp, 0)),
@@ -191,6 +258,7 @@ export function parseProgress(raw: string | null, today: string): Progress {
       streak: typeof s.last === 'string' ? { days: Math.max(1, Math.floor(num(s.days, 1))), last: s.last } : fresh.streak,
       tutorialDone: data.tutorialDone === true,
       lastChar,
+      challenge,
     },
     today,
   );

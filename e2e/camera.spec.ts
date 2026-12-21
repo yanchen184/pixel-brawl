@@ -54,7 +54,7 @@ for (const mode of ['2v2', 'survival'] as const) {
   });
 }
 
-/** Phones show a rotate prompt in portrait, so the portrait menu is measured with a fine pointer at phone width. */
+/** Phone menus in both orientations; the portrait rows without touch measure a narrow desktop window. */
 const PHONES = [
   { tag: 'landscape', width: 844, height: 390, touch: true },
   { tag: 'landscape-small', width: 640, height: 360, touch: true },
@@ -69,12 +69,6 @@ test('character names stay on one line on phones', async ({ browser }, info) => 
     const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.touch, hasTouch: vp.touch, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     await page.goto('/?test=1');
-    if (vp.tag === 'portrait-phone') {
-      await expect(page.locator('#rotate')).toBeVisible();
-      await page.screenshot({ path: `${DIR}/${LABEL}-phone-${vp.tag}.png` });
-      await ctx.close();
-      continue;
-    }
     await page.getByTestId('title-start').click();
     await page.getByTestId('mode-2v2').click();
     await page.locator('[data-testid="p2-slot"] [data-p2="teammate"]').click();
