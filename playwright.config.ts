@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = 4317;
-const LOBBY_PORT = 4319;
+/** Override with E2E_PORT / E2E_LOBBY_PORT when another checkout already serves the defaults. */
+const PORT = Number(process.env.E2E_PORT ?? 4317);
+const LOBBY_PORT = Number(process.env.E2E_LOBBY_PORT ?? 4319);
 
 export default defineConfig({
   testDir: './e2e',
@@ -16,6 +17,7 @@ export default defineConfig({
   webServer: [
     {
       command: `node e2e/fake-lobby.mjs`,
+      env: { FAKE_LOBBY_PORT: String(LOBBY_PORT) },
       url: `http://localhost:${LOBBY_PORT}`,
       timeout: 180_000,
       reuseExistingServer: !process.env.CI,

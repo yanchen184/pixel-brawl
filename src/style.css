@@ -1283,8 +1283,8 @@ html[data-device] .hud-seat {
 /* Portrait phones (html.touch-ui): HUD and fight in the top half, stick and buttons in the bottom half. */
 @media (orientation: portrait) {
   html.touch-ui #app {
-    grid-template-rows: 50dvh 1fr;
-    place-items: center;
+    grid-template-rows: auto 1fr;
+    place-items: start center;
   }
 
   html.touch-ui #stage-wrap {
@@ -1292,7 +1292,7 @@ html[data-device] .hud-seat {
     flex-direction: column;
     width: 100vw;
     aspect-ratio: auto;
-    padding-top: env(safe-area-inset-top);
+    padding-top: max(0.75rem, env(safe-area-inset-top));
   }
 
   html.touch-ui #screen {
@@ -1306,8 +1306,16 @@ html[data-device] .hud-seat {
     padding: 0 0.5rem 0.5rem;
   }
 
+  html.touch-ui .hud-team {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
   html.touch-ui .hud-card {
-    width: clamp(5.25rem, 21.5vw, 11rem);
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    max-width: 11rem;
   }
 
   html.touch-ui .hud-name {
