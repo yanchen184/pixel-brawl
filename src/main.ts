@@ -15,9 +15,13 @@ import { loadArt, type Art } from './render/art';
 import { variantCount } from './render/sprites';
 import { resultText } from './app/result';
 import { OnlineController, type OnlineScreen, type OnlineTestInfo } from './online/onlineController';
+import { IS_CG } from './platform/target';
+import { cg } from './cg/bridge';
+import { CgArcade } from './cg/arcadeUi';
+import { L, applyStaticText, setLang } from './i18n';
 import './style.css';
 
-type Screen = 'title' | 'menu' | 'play' | 'paused' | 'result' | `online-${OnlineScreen}`;
+type Screen = 'title' | 'menu' | 'play' | 'paused' | 'result' | 'cg-result' | `online-${OnlineScreen}`;
 
 const $ = <T extends HTMLElement>(sel: string): T => {
   const el = document.querySelector<T>(sel);
@@ -58,6 +62,13 @@ async function boot(): Promise<void> {
   if (!ctx) throw new Error('2D canvas is not available');
   ctx.imageSmoothingEnabled = false;
 
+  if (IS_CG) {
+    await cg().init();
+    cg().loadingStart();
+    setLang(cg().lang);
+    document.documentElement.lang = cg().lang === 'zh' ? 'zh-Hant' : 'en';
+    applyStaticText(document.body);
+  }
   const reducedMotion = (): boolean => prefersReducedMotion() || isShakeReduced();
   const art: Art = await loadArt(CHAR_IDS);
   const keyboard = new Keyboard(window);
@@ -75,6 +86,7 @@ async function boot(): Promise<void> {
     sound.setMuted(!sound.muted);
     syncMute();
   });
+  if (IS_CG) cg().onMuteChange((m) => sound.setExternalMute(m));
   const unlockAudio = (): void => sound.unlock();
   window.addEventListener('pointerdown', unlockAudio, { once: true });
   window.addEventListener('keydown', unlockAudio, { once: true });
@@ -87,6 +99,14 @@ async function boot(): Promise<void> {
   let screen: Screen = 'title';
   let match = new Match({ mode: '2v2', p1Char: 'bram', p2Char: 'suzu', p2: 'off', seed: 99, autoP1: true }, 1);
   let renderer = new Renderer(ctx, art, makeTags(match.roster), reducedMotion);
+  let adPaused = false;
+  let arcade: CgArcade | null = null;
+
+  const setGameplay = (on: boolean): void => {
+    if (!IS_CG) return;
+    if (on) cg().gameplayStart();
+    else cg().gameplayStop();
+  };
 
   const show = (next: Screen): void => {
     screen = next;
@@ -94,6 +114,8 @@ async function boot(): Promise<void> {
     $('#menu').hidden = next !== 'menu';
     $('#help').hidden = true;
     $('#result').hidden = next !== 'result';
+    arcade?.setResultVisible(next === 'cg-result');
+    setGameplay(next === 'play');
     $('#online').hidden = next !== 'online-room';
     $('#online-result').hidden = next !== 'online-result';
     $('#hud').hidden = next === 'title' || next === 'menu' || next === 'online-room';
@@ -137,21 +159,35 @@ async function boot(): Promise<void> {
   };
 
   const openHelp = (fromGame: boolean): void => {
-    if (fromGame) screen = 'paused';
+    if (fromGame) {
+      screen = 'paused';
+      setGameplay(false);
+    }
     $('#help').hidden = false;
     $('#btn-quit').hidden = !fromGame;
   };
 
   const closeHelp = (): void => {
     $('#help').hidden = true;
-    if (screen === 'paused') screen = 'play';
+    if (screen === 'paused') {
+      screen = 'play';
+      setGameplay(true);
+    }
   };
 
   $('#btn-start').addEventListener('click', startFromMenu);
   $('#btn-help').addEventListener('click', () => openHelp(false));
   $('#btn-help-close').addEventListener('click', closeHelp);
   $('#btn-pause').addEventListener('click', () => openHelp(true));
-  $('#btn-quit').addEventListener('click', () => show('menu'));
+  $('#btn-quit').addEventListener('click', () => {
+    if (arcade?.active) {
+      arcade.leave();
+      arcade.renderTitle();
+      show('title');
+      return;
+    }
+    show('menu');
+  });
   $('#btn-rematch').addEventListener('click', () => start({ ...match.config, seed: match.config.seed + 1 }));
   $('#btn-menu').addEventListener('click', () => show('menu'));
   $('#btn-online').addEventListener('click', () => void online.open(null));
@@ -165,6 +201,10 @@ async function boot(): Promise<void> {
   });
 
   const finish = (): void => {
+    if (arcade?.active) {
+      arcade.finish(match.current.winner);
+      return;
+    }
     const r = resultText(match.current.winner, match.roster, match.config);
     $('#result-title').textContent = r.title;
     $('#result-sub').textContent = r.sub;
@@ -189,14 +229,17 @@ async function boot(): Promise<void> {
       requestAnimationFrame(frame);
       return;
     }
-    const running = screen === 'play' || screen === 'menu' || screen === 'result';
+    const running = !adPaused && (screen === 'play' || screen === 'menu' || screen === 'result' || screen === 'cg-result');
     if (running) {
       const human = screen === 'play';
-      const p1 = human ? merge(keyboard.read(P1_KEYS), touch.read()) : NO_INPUT;
-      const p2 = human ? keyboard.read(P2_KEYS) : NO_INPUT;
+      const solo = IS_CG && match.config.p2 === 'off';
+      const keys = solo ? merge(keyboard.read(P1_KEYS), keyboard.read(P2_KEYS)) : keyboard.read(P1_KEYS);
+      const p1 = human ? merge(keys, touch.read()) : NO_INPUT;
+      const p2 = human && !solo ? keyboard.read(P2_KEYS) : NO_INPUT;
       match.advance(dt, { p1, p2 }, (events, s) => {
         renderer.handleEvents(events, s);
         if (human) sound.play(events);
+        if (human && arcade) for (const e of events) if (e.type === 'cast' && e.fighter === 0) arcade.noteCast();
       });
       if (screen === 'menu' && match.resultReady) {
         match = new Match({ ...match.config, seed: match.config.seed + 1 }, 1);
@@ -208,6 +251,20 @@ async function boot(): Promise<void> {
     if (screen !== 'menu' && screen !== 'title') hud.update(match.current);
     requestAnimationFrame(frame);
   };
+
+  if (IS_CG) {
+    for (const id of ['#btn-online', '#btn-title-online']) $(id).hidden = true;
+    arcade = new CgArcade({
+      start,
+      showTitle: () => show('title'),
+      showFreeBattle: () => show('menu'),
+      showResult: () => show('cg-result'),
+      setAdPause: (on) => {
+        adPaused = on;
+      },
+    });
+    arcade.mount($('#title .title-body'), $('#app'), $('#stage-wrap'));
+  }
 
   if (params.test) {
     window.__brawl = {
@@ -222,6 +279,7 @@ async function boot(): Promise<void> {
   menu.refresh();
   if (params.room || params.online) void online.open(params.room);
   else if (params.start) startFromMenu();
+  if (IS_CG) cg().loadingStop();
   requestAnimationFrame(frame);
 }
 
@@ -239,5 +297,8 @@ function merge(a: typeof NO_INPUT, b: typeof NO_INPUT): typeof NO_INPUT {
 
 boot().catch((err: unknown) => {
   const msg = err instanceof Error ? err.message : String(err);
-  document.body.innerHTML = `<p class="fatal">遊戲載入失敗：${msg}</p>`;
+  const fatal = document.createElement('p');
+  fatal.className = 'fatal';
+  fatal.textContent = L(`遊戲載入失敗：${msg}`, `The game failed to load: ${msg}`);
+  document.body.replaceChildren(fatal);
 });
