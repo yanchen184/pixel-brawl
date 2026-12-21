@@ -21,6 +21,11 @@ const AUDIO_PROBE = `(() => {
     [...document.querySelectorAll('audio,video')].every((m) => m.paused || m.muted || m.volume === 0);
 })();`;
 
+/** Saves a screenshot with CSS animations stopped; with software WebGL, animated pages can take over 30 s to capture. */
+export function shot(page, file) {
+  return page.screenshot({ path: file, animations: 'disabled', timeout: 60000 });
+}
+
 /** Opens a page with the real CrazyGames SDK allowed and records SDK events and network bytes. */
 export async function openCrazy(url, { viewport = { width: 1280, height: 720 }, isMobile = false, hasTouch = false } = {}) {
   const browser = await chromium.launch({
@@ -111,7 +116,7 @@ export async function checkAdCycle(page, bridgeLog, { type, isPaused, check, sho
   check(`${type}: UI blocked during ad`, await blockerVisible(page));
   check(`${type}: game paused during ad`, await isPaused(page));
   check(`${type}: audio silent during ad`, await silent(page), JSON.stringify(await audioState(page)));
-  if (shotDuring) await page.screenshot({ path: shotDuring });
+  if (shotDuring) await shot(page, shotDuring);
   await page.waitForFunction(() => {
     const b = document.getElementById('cg-ad-blocker');
     return !b || getComputedStyle(b).display === 'none';

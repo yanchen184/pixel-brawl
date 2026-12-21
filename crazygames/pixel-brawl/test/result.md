@@ -1,6 +1,6 @@
 # pixel-brawl verification
 
-Run at: 2026-12-21T16:42:05.692Z
+Run at: 2026-12-21T20:34:39.688Z
 Result: 38/38 passed
 
 - PASS zip has index.html at its root
@@ -8,7 +8,7 @@ Result: 38/38 passed
 - PASS SDK runs in local mode
 - PASS title screen in English — A 2.5D pixel brawl at the dusk harbor /  / Play Arcade / Lv 2
 - PASS online play is hidden
-- PASS initial download before gameplay start <= 20 MB — {"atMs":19193,"gameBytes":1731188,"sdkBytes":30102,"gameRequests":26}
+- PASS initial download before gameplay start <= 20 MB — {"atMs":4384,"gameBytes":1730962,"sdkBytes":30101,"gameRequests":26}
 - PASS tutorial shown in fight 1
 - PASS tutorial can be skipped
 - PASS gameplay stop when the fight ends
@@ -48,23 +48,23 @@ Console errors: 0
 
 ## Initial download
 
-`{"atMs":19193,"gameBytes":1731188,"sdkBytes":30102,"gameRequests":26}`
+`{"atMs":4384,"gameBytes":1730962,"sdkBytes":30101,"gameRequests":26}`
 
 ## SDK events (run A)
 
-- 1.0s game loading start
-- 1.3s game loading stop
-- 19.2s gameplay start
-- 23.4s gameplay stop
-- 24.8s midgame ad
-- 29.8s gameplay start
-- 31.0s gameplay stop
-- 31.2s gameplay start
-- 33.9s gameplay stop
-- 34.4s gameplay start
-- 37.5s gameplay stop
-- 39.0s gameplay start
-- 41.9s gameplay stop
-- 42.7s gameplay start
-- 45.7s happytime
-- 45.7s gameplay stop
+- 0.5s game loading start
+- 0.7s game loading stop
+- 4.4s gameplay start
+- 10.2s gameplay stop
+- 60.5s midgame ad
+- 65.5s gameplay start
+- 69.0s gameplay stop
+- 91.4s gameplay start
+- 93.2s gameplay stop
+- 94.0s gameplay start
+- 95.9s gameplay stop
+- 96.9s gameplay start
+- 98.6s gameplay stop
+- 100.2s gameplay start
+- 102.6s happytime
+- 102.6s gameplay stop

@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { unzipToTemp, serve, makeChecker, writeResult } from '../../shared/harness.mjs';
-import { openCrazy, initialDownload, checkAdCycle, waitEvent, silent, formatEvents } from '../../shared/cg-harness.mjs';
+import { openCrazy, initialDownload, checkAdCycle, waitEvent, silent, formatEvents, shot } from '../../shared/cg-harness.mjs';
 
 const SLUG = 'pixel-brawl';
 const OUT = path.resolve('crazygames', SLUG, 'test');
@@ -33,23 +33,28 @@ const testId = (page, id) => page.getByTestId(id);
 
 // Run A: win path, midgame, ladder clear.
 const a = await openCrazy(url('&auto=1'), { viewport: { width: 1280, height: 720 } });
-await testId(a.page, 'cg-arcade').waitFor({ timeout: 20000 });
+await testId(a.page, 'cg-arcade').waitFor({ timeout: 60000 });
 check('SDK runs in local mode', (await a.page.evaluate(() => window.CGBridge.environment)) === 'local');
 await a.page.waitForTimeout(800);
 const title = await bodyText(a.page);
 check('title screen in English', title.includes('Play Arcade') && !CJK.test(title), title.split('\n').slice(0, 4).join(' / '));
 check('online play is hidden', !(await a.page.locator('#btn-title-online').isVisible()));
-await a.page.screenshot({ path: path.join(OUT, '01-title.png') });
+await shot(a.page, path.join(OUT, '01-title.png'));
 
 await testId(a.page, 'cg-arcade').click();
 await waitEvent(a.events, 'gameplay start');
 await a.page.waitForTimeout(300);
 const dl = initialDownload(a.events, a.net);
 check('initial download before gameplay start <= 20 MB', !!dl && dl.gameBytes + dl.sdkBytes <= 20 * MB, dl ? JSON.stringify(dl) : 'no gameplay start');
-check('tutorial shown in fight 1', await testId(a.page, 'cg-tutorial-skip').isVisible());
-await a.page.screenshot({ path: path.join(OUT, '02-fight1-tutorial.png') });
-await testId(a.page, 'cg-tutorial-skip').click();
-check('tutorial can be skipped', !(await testId(a.page, 'cg-tutorial-skip').isVisible()));
+// The tutorial is checked at normal speed: at speed=16 fight 1 can end before the skip click.
+const tut = await openCrazy(`${server.url}?test=1`, { viewport: { width: 1280, height: 720 } });
+await testId(tut.page, 'cg-arcade').click({ timeout: 60000 });
+await waitScreen(tut.page, 'play', 10000);
+check('tutorial shown in fight 1', await testId(tut.page, 'cg-tutorial-skip').isVisible());
+await shot(tut.page, path.join(OUT, '02-fight1-tutorial.png'));
+await testId(tut.page, 'cg-tutorial-skip').click();
+check('tutorial can be skipped', !(await testId(tut.page, 'cg-tutorial-skip').isVisible()));
+await tut.browser.close();
 
 await waitScreen(a.page, 'cg-result', 120000);
 const stopIdx = await waitEvent(a.events, 'gameplay stop');
@@ -65,34 +70,47 @@ while (!(await testId(a.page, 'cg-next').isVisible()) && tries < 8) {
 }
 const result1 = await testId(a.page, 'cg-result-title').innerText();
 check('fight 1 won on autopilot', await testId(a.page, 'cg-next').isVisible(), `${result1} after ${tries} tries`);
-await a.page.screenshot({ path: path.join(OUT, '03-result-win.png') });
+await shot(a.page, path.join(OUT, '03-result-win.png'));
 
 let bridgeIdx = a.log.bridge.length;
+let eventIdx = a.events.length;
 await testId(a.page, 'cg-next').click();
 await checkAdCycle(a.page, a.log.bridge, { type: 'midgame', isPaused: adPaused, check, startIdx: bridgeIdx, shotDuring: path.join(OUT, '04-midgame-ad.png') });
-await waitScreen(a.page, 'play', 10000);
-check('fight 2 starts after the midgame ad', (await screenOf(a.page)) === 'play');
+// At speed=16 a fight can end within seconds, so fight starts are read from the SDK events, not polled from the screen.
+check('fight 2 starts after the midgame ad', (await waitEvent(a.events, 'gameplay start', eventIdx, 30000)) >= 0);
 
 // Fights 2-6 are ended as wins through the test hook to reach the ladder clear.
+// A fight the autopilot loses before the hook runs is continued, or the ladder restarts from fight 1.
 let cleared = false;
 let midgames = 1;
-for (let fight = 2; fight <= LADDER; fight++) {
-  await a.page.waitForTimeout(1000);
+for (let fight = 2, retries = 0; fight <= LADDER && retries < 8; ) {
   await a.page.evaluate(() => window.__brawl.arcadeWin());
-  await waitScreen(a.page, 'cg-result', 10000);
+  await waitScreen(a.page, 'cg-result', 30000);
   if (await testId(a.page, 'cg-again').isVisible()) {
     cleared = true;
     break;
   }
-  bridgeIdx = a.log.bridge.length;
-  await testId(a.page, 'cg-next').click();
-  await a.page.waitForTimeout(1500);
-  if (a.log.bridge.slice(bridgeIdx).some((l) => l.includes('midgame ad started'))) midgames++;
-  await waitScreen(a.page, 'play', 30000);
+  eventIdx = a.events.length;
+  if (await testId(a.page, 'cg-next').isVisible()) {
+    bridgeIdx = a.log.bridge.length;
+    await testId(a.page, 'cg-next').click();
+    await a.page.waitForTimeout(1500);
+    if (a.log.bridge.slice(bridgeIdx).some((l) => l.includes('midgame ad started'))) midgames++;
+    fight++;
+  } else if (await testId(a.page, 'cg-continue').isVisible()) {
+    await testId(a.page, 'cg-continue').click();
+    retries++;
+  } else {
+    await testId(a.page, 'cg-retry').click();
+    fight = 1;
+    retries++;
+  }
+  await a.page.waitForFunction(() => { const b = document.getElementById('cg-ad-blocker'); return !b || getComputedStyle(b).display === 'none'; }, null, { timeout: 30000 });
+  await waitEvent(a.events, 'gameplay start', eventIdx, 30000);
 }
 check('arcade ladder can be cleared (6 fights)', cleared);
 if (cleared) {
-  await a.page.screenshot({ path: path.join(OUT, '05-ladder-clear.png') });
+  await shot(a.page, path.join(OUT, '05-ladder-clear.png'));
   check('happytime on ladder clear', a.events.some((e) => e.name === 'happytime'));
 }
 check('midgame at most once within 3 minutes', midgames === 1, `${midgames} midgame ads`);
@@ -107,7 +125,7 @@ const b = await openCrazy(url(''), { viewport: { width: 1280, height: 720 } });
 await testId(b.page, 'cg-arcade').click();
 await waitScreen(b.page, 'cg-result', 120000);
 check('fight 1 lost with an idle player', await testId(b.page, 'cg-continue').isVisible(), await testId(b.page, 'cg-result-title').innerText());
-await b.page.screenshot({ path: path.join(OUT, '06-result-loss.png') });
+await shot(b.page, path.join(OUT, '06-result-loss.png'));
 bridgeIdx = b.log.bridge.length;
 await testId(b.page, 'cg-continue').click();
 await checkAdCycle(b.page, b.log.bridge, { type: 'rewarded', isPaused: adPaused, check, startIdx: bridgeIdx, shotDuring: path.join(OUT, '07-rewarded-ad.png') });
@@ -163,18 +181,18 @@ const smallest = () =>
 check('800x450: Play Arcade and Free Battle inside the frame', (await inView('cg-arcade')) && (await inView('cg-free')));
 let font = await smallest();
 check('800x450 title: all text >= 11px', font.min >= 11, `${font.min}px ${font.where}`);
-await d.page.screenshot({ path: path.join(OUT, '08-800x450-title.png') });
+await shot(d.page, path.join(OUT, '08-800x450-title.png'));
 await testId(d.page, 'cg-arcade').click();
 await d.page.waitForTimeout(800);
 font = await smallest();
 check('800x450 fight: all text >= 11px', font.min >= 11, `${font.min}px ${font.where}`);
-await d.page.screenshot({ path: path.join(OUT, '09-800x450-fight.png') });
+await shot(d.page, path.join(OUT, '09-800x450-fight.png'));
 await waitScreen(d.page, 'cg-result', 120000);
 await d.page.waitForTimeout(500);
 check('800x450 result: buttons inside the frame', (await inView('cg-continue')) && (await inView('cg-giveup')));
 font = await smallest();
 check('800x450 result: all text >= 11px', font.min >= 11, `${font.min}px ${font.where}`);
-await d.page.screenshot({ path: path.join(OUT, '10-800x450-result.png') });
+await shot(d.page, path.join(OUT, '10-800x450-result.png'));
 await d.browser.close();
 server.close();
 
