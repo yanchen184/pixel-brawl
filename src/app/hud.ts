@@ -1,6 +1,7 @@
 import { CHARACTERS, MAX_MP, type GameState } from '../logic';
 import type { Team } from '../logic';
 import type { RosterEntry } from './roster';
+import { charName } from '../i18n';
 
 export interface HudEntry {
   readonly seat: string;
@@ -28,7 +29,7 @@ export class Hud {
   constructor(private readonly root: HTMLElement) {}
 
   build(roster: readonly RosterEntry[]): void {
-    this.buildEntries(roster.map((r) => ({ seat: SEAT_LABEL[r.seat], name: CHARACTERS[r.setup.charId].name, team: r.setup.team })));
+    this.buildEntries(roster.map((r) => ({ seat: SEAT_LABEL[r.seat], name: charName(r.setup.charId), team: r.setup.team })));
   }
 
   /** Builds one card per fighter (index = fighter id). Names are set as text, never as markup. */

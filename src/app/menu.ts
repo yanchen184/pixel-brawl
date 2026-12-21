@@ -1,14 +1,17 @@
-import { CHARACTERS, CHAR_IDS, SPECIAL_IDS, STAGES, STAGE_IDS, type AiLevel, type CharId, type SpecialId } from '../logic';
+import { CHARACTERS, CHAR_IDS, SPECIAL_IDS, STAGE_IDS, type AiLevel, type CharId, type SpecialId } from '../logic';
 import type { Mode, P2Slot, StageChoice } from './roster';
 import { isShakeReduced, setShakeReduced } from './settings';
+import { L, charName, charStyle, charTitle, specialDesc, specialLabel, stageDesc, stageName } from '../i18n';
 
-const SPECIAL_KEY_LABEL: Readonly<Record<SpecialId, string>> = { forward: '前', up: '上', down: '下' };
+const specialKeyLabel = (sid: SpecialId): string =>
+  ({ forward: L('前', 'Fwd'), up: L('上', 'Up'), down: L('下', 'Down') })[sid];
 
-const MODE_NOTE: Readonly<Record<Mode, string>> = {
-  '1v1': '空位由電腦補上。',
-  '2v2': '空位由電腦補上，友軍傷害預設關閉。',
-  survival: '四人各自一隊，打到只剩最後一人。',
-};
+const modeNote = (mode: Mode): string =>
+  ({
+    '1v1': L('空位由電腦補上。', 'Empty seats are filled by the CPU.'),
+    '2v2': L('空位由電腦補上，友軍傷害預設關閉。', 'Empty seats are filled by the CPU. Friendly fire is off by default.'),
+    survival: L('四人各自一隊，打到只剩最後一人。', 'Four fighters, every one for themselves. Last one standing wins.'),
+  })[mode];
 
 export interface MenuChoice {
   readonly mode: Mode;
@@ -28,7 +31,7 @@ const $ = <T extends HTMLElement>(root: ParentNode, sel: string): T => {
 
 /** The given name without the nickname ("岩拳 布拉姆" → "布拉姆"). */
 export function shortName(id: CharId): string {
-  const parts = CHARACTERS[id].name.split(' ');
+  const parts = charName(id).split(' ');
   return parts[parts.length - 1];
 }
 
@@ -66,7 +69,7 @@ function fillCharPicker(group: HTMLElement, who: string, initial: CharId): void 
 }
 
 function fillStagePicker(group: HTMLElement): void {
-  const options: { id: StageChoice; label: string }[] = [{ id: 'random', label: '隨機' }, ...STAGE_IDS.map((id) => ({ id, label: STAGES[id].name }))];
+  const options: { id: StageChoice; label: string }[] = [{ id: 'random', label: L('隨機', 'Random') }, ...STAGE_IDS.map((id) => ({ id, label: stageName(id) }))];
   group.replaceChildren(...options.map((o, i) => radio(o.label, i === 0, { stage: o.id, testid: `stage-${o.id}` })));
 }
 
@@ -116,9 +119,9 @@ export class Menu {
     }
     $(this.root, '#p2-char-field').hidden = this.choice.p2 === 'off';
     $(this.root, '#ff-field').hidden = !teams;
-    $(this.root, '#mode-note').textContent = MODE_NOTE[this.choice.mode];
+    $(this.root, '#mode-note').textContent = modeNote(this.choice.mode);
     const stage = this.choice.stage;
-    $(this.root, '#stage-desc').textContent = stage === 'random' ? '每局從三個場景隨機挑一個' : STAGES[stage].desc;
+    $(this.root, '#stage-desc').textContent = stage === 'random' ? L('每局從三個場景隨機挑一個', 'A random stage each match.') : stageDesc(stage);
     renderCharCard($(this.root, '#char-card'), this.choice.p1Char);
   }
 
@@ -140,7 +143,10 @@ export class Menu {
 /** Input text for a character's specials, shared by the character card and the move list. */
 export function specialInputs(id: CharId): readonly (readonly [string, string])[] {
   const c = CHARACTERS[id];
-  return SPECIAL_IDS.map((sid) => [c.specials[sid].label, `防 → ${SPECIAL_KEY_LABEL[sid]} → 攻（MP ${c.specials[sid].cost}）`] as const);
+  return SPECIAL_IDS.map(
+    (sid) =>
+      [specialLabel(id, sid), L(`防 → ${specialKeyLabel(sid)} → 攻（MP ${c.specials[sid].cost}）`, `Guard → ${specialKeyLabel(sid)} → Attack (MP ${c.specials[sid].cost})`)] as const,
+  );
 }
 
 type Stat = 'hp' | 'speed' | 'weight';
@@ -151,7 +157,7 @@ const STAT_VALUE: Readonly<Record<Stat, (id: CharId) => number>> = {
   weight: (id) => CHARACTERS[id].weight,
 };
 
-const STAT_LABEL: Readonly<Record<Stat, string>> = { hp: '體力', speed: '速度', weight: '重量' };
+const statLabel = (stat: Stat): string => ({ hp: L('體力', 'HP'), speed: L('速度', 'Speed'), weight: L('重量', 'Weight') })[stat];
 
 /** 1–5 rating of a stat relative to the lowest and highest in the roster. */
 export function statRating(stat: Stat, id: CharId): number {
@@ -172,9 +178,9 @@ function statRow(stat: Stat, id: CharId): HTMLElement {
   const row = el('div', 'stat');
   const rating = statRating(stat, id);
   const pips = el('span', 'pips');
-  pips.setAttribute('aria-label', `${STAT_LABEL[stat]} ${rating} / 5`);
+  pips.setAttribute('aria-label', `${statLabel(stat)} ${rating} / 5`);
   for (let i = 1; i <= 5; i++) pips.append(el('i', i <= rating ? 'on' : ''));
-  row.append(el('span', 'stat-name', STAT_LABEL[stat]), pips);
+  row.append(el('span', 'stat-name', statLabel(stat)), pips);
   return row;
 }
 
@@ -187,7 +193,6 @@ function moveRow(name: string, how: string, desc = ''): HTMLElement {
 
 /** Fills the character card: style, intro, stats and full move list. Text only, no markup from data. */
 export function renderCharCard(card: HTMLElement, id: CharId): void {
-  const c = CHARACTERS[id];
   const head = el('header', 'char-head');
   const portrait = document.createElement('img');
   portrait.className = 'char-portrait';
@@ -195,28 +200,30 @@ export function renderCharCard(card: HTMLElement, id: CharId): void {
   portrait.alt = '';
   portrait.width = 128;
   portrait.height = 125;
-  head.append(portrait, el('h2', '', c.name), el('span', 'char-style', c.style));
+  head.append(portrait, el('h2', '', charName(id)), el('span', 'char-style', charStyle(id)));
   const stats = el('div', 'stats');
   stats.append(statRow('hp', id), statRow('speed', id), statRow('weight', id));
   const basics = el('ul', 'moves');
-  basics.append(moveRow('三連擊', '攻 → 攻 → 攻'), moveRow('跑步攻擊', '跑步中按攻'), moveRow('跳躍攻擊', '跳起後按攻'));
+  basics.append(moveRow(L('三連擊', 'Combo'), L('攻 → 攻 → 攻', 'Attack ×3')),
+    moveRow(L('跑步攻擊', 'Dash attack'), L('跑步中按攻', 'Attack while running')),
+    moveRow(L('跳躍攻擊', 'Jump attack'), L('跳起後按攻', 'Attack in the air')),);
   const specials = el('ul', 'moves specials');
   specials.dataset.testid = 'special-hint';
-  specials.append(...SPECIAL_IDS.map((sid, i) => moveRow(c.specials[sid].label, specialInputs(id)[i][1], c.specials[sid].desc)));
+  specials.append(...SPECIAL_IDS.map((sid, i) => moveRow(specialLabel(id, sid), specialInputs(id)[i][1], specialDesc(id, sid))));
   card.dataset.char = id;
-  card.replaceChildren(head, el('p', 'char-title', c.title), stats, basics, specials);
+  card.replaceChildren(head, el('p', 'char-title', charTitle(id)), stats, basics, specials);
 }
 
 /** Fills the help screen's move list from the character data. */
 export function renderMoveList(list: HTMLElement): void {
   const common = [
-    ['跑步', '左或右連按兩下'],
-    ['三連擊', '連按攻擊'],
-    ['跑步攻擊', '跑步中按攻擊'],
-    ['跳躍攻擊', '跳起後按攻擊'],
-    ['撿道具', '站在道具旁按攻擊；包子撿到就回血'],
-    ['丟出', '拿著石頭或木箱按攻擊；拿著木棍或小刀按下＋攻擊'],
-    ['揮武器', '拿著木棍或小刀按攻擊，用到次數會壞掉'],
+    [L('跑步', 'Run'), L('左或右連按兩下', 'Double-tap left or right')],
+    [L('三連擊', 'Combo'), L('連按攻擊', 'Press Attack repeatedly')],
+    [L('跑步攻擊', 'Dash attack'), L('跑步中按攻擊', 'Attack while running')],
+    [L('跳躍攻擊', 'Jump attack'), L('跳起後按攻擊', 'Attack in the air')],
+    [L('撿道具', 'Pick up'), L('站在道具旁按攻擊；包子撿到就回血', 'Press Attack next to an item. Buns heal you.')],
+    [L('丟出', 'Throw'), L('拿著石頭或木箱按攻擊；拿著木棍或小刀按下＋攻擊', 'Attack with a rock or crate. Down + Attack with a stick or knife.')],
+    [L('揮武器', 'Swing'), L('拿著木棍或小刀按攻擊，用到次數會壞掉', 'Attack with a stick or knife. Weapons break after some hits.')],
   ];
   const specials = CHAR_IDS.flatMap((id) => specialInputs(id).map(([name, how]) => [`${shortName(id)}・${name}`, how]));
   list.replaceChildren(

@@ -1,3 +1,4 @@
+import { assetUrl } from '../platform/target';
 import { STAGE_IDS, type CharId, type StageId } from '../logic';
 import { loadImage, loadSheets, type SpriteSheet } from './sprites';
 
@@ -113,7 +114,7 @@ export function parseProps(raw: unknown): PropsManifest {
 }
 
 async function fetchJson(url: string): Promise<unknown> {
-  const res = await fetch(url);
+  const res = await fetch(assetUrl(url));
   if (!res.ok) throw new Error(`${url} failed to load: ${res.status}`);
   return res.json();
 }

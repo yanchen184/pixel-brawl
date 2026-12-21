@@ -10,10 +10,10 @@
   <body>
     <main id="app">
       <div id="stage-wrap">
-        <canvas id="screen" width="960" height="540" aria-label="遊戲畫面"></canvas>
+        <canvas id="screen" width="960" height="540" aria-label="遊戲畫面" data-en-label="Game screen"></canvas>
         <div id="hud" aria-live="off"></div>
-        <button id="btn-pause" class="icon-btn" type="button" aria-label="暫停與說明" data-testid="pause">II</button>
-        <button id="btn-mute" class="icon-btn mute-btn" type="button" aria-label="靜音" aria-pressed="false" data-testid="mute">🔊</button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="暫停與說明" data-en-label="Pause and help" data-testid="pause">II</button>
+        <button id="btn-mute" class="icon-btn mute-btn" type="button" aria-label="靜音" data-en-label="Mute" aria-pressed="false" data-testid="mute">🔊</button>
         <button id="btn-online-quit" class="icon-btn" type="button" aria-label="離開房間" data-testid="online-quit" hidden>✕</button>
         <div id="net-status" class="net-status" role="status" hidden data-testid="net-status"></div>
       </div>
@@ -21,94 +21,94 @@
       <div id="touch" aria-hidden="true">
         <div id="stick" class="stick"><div id="knob" class="knob"></div></div>
         <div class="pad">
-          <button type="button" class="pad-btn" data-key="defend">防</button>
-          <button type="button" class="pad-btn" data-key="jump">跳</button>
-          <button type="button" class="pad-btn pad-attack" data-key="attack">攻</button>
-          <button type="button" class="pad-btn pad-special" data-special="1" data-testid="pad-special">必</button>
+          <button type="button" class="pad-btn" data-key="defend" data-en="Grd">防</button>
+          <button type="button" class="pad-btn" data-key="jump" data-en="Jmp">跳</button>
+          <button type="button" class="pad-btn pad-attack" data-key="attack" data-en="Atk">攻</button>
+          <button type="button" class="pad-btn pad-special" data-special="1" data-testid="pad-special" data-en="Sp">必</button>
         </div>
       </div>
 
       <section id="title" class="overlay title-screen" hidden data-testid="title">
         <div class="title-body">
-          <h1 class="title-logo"><img src="/art/ui/logo.png" alt="像素格鬥 PIXEL BRAWL" width="640" height="139" /></h1>
-          <p class="title-sub">黃昏港口的 2.5D 像素亂鬥</p>
+          <h1 class="title-logo"><img src="/art/ui/logo.png" alt="像素格鬥 PIXEL BRAWL" data-en-alt="PIXEL BRAWL" width="640" height="139" /></h1>
+          <p class="title-sub" data-en="A 2.5D pixel brawl at the dusk harbor">黃昏港口的 2.5D 像素亂鬥</p>
           <div class="title-actions">
-            <button type="button" class="btn primary" id="btn-title-start" data-testid="title-start">開始遊戲</button>
+            <button type="button" class="btn primary" id="btn-title-start" data-testid="title-start" data-en="Start">開始遊戲</button>
             <button type="button" class="btn" id="btn-title-online" data-testid="title-online">線上對戰（需登入）</button>
           </div>
-          <p class="title-meta">6 名角色・3 個場景・1v1／2v2／生存戰</p>
+          <p class="title-meta" data-en="6 fighters · 3 stages · 1v1 / 2v2 / Survival">6 名角色・3 個場景・1v1／2v2／生存戰</p>
         </div>
       </section>
 
       <section id="menu" class="overlay" hidden data-testid="menu">
         <div class="panel menu-panel">
           <header class="menu-head">
-            <button type="button" class="back-btn" id="btn-to-title" data-testid="to-title" aria-label="回到標題">‹</button>
+            <button type="button" class="back-btn" id="btn-to-title" data-testid="to-title" aria-label="回到標題" data-en-label="Back to title">‹</button>
             <img class="menu-logo" src="/art/ui/logo.png" alt="" width="640" height="139" />
-            <h1>選擇角色與模式</h1>
+            <h1 data-en="Pick a fighter and mode">選擇角色與模式</h1>
           </header>
           <div class="menu-body">
             <div class="menu-col">
               <div class="field">
-                <span class="label">模式</span>
+                <span class="label" data-en="Mode">模式</span>
                 <div class="seg" role="radiogroup" aria-label="模式" data-testid="mode">
-                  <button type="button" role="radio" data-mode="1v1" data-testid="mode-1v1" aria-checked="true">1 對 1</button>
-                  <button type="button" role="radio" data-mode="2v2" data-testid="mode-2v2" aria-checked="false">2 對 2</button>
-                  <button type="button" role="radio" data-mode="survival" data-testid="mode-survival" aria-checked="false">生存戰</button>
+                  <button type="button" role="radio" data-mode="1v1" data-testid="mode-1v1" aria-checked="true" data-en="1 vs 1">1 對 1</button>
+                  <button type="button" role="radio" data-mode="2v2" data-testid="mode-2v2" aria-checked="false" data-en="2 vs 2">2 對 2</button>
+                  <button type="button" role="radio" data-mode="survival" data-testid="mode-survival" aria-checked="false" data-en="Survival">生存戰</button>
                 </div>
               </div>
               <div class="field">
-                <span class="label">場景</span>
+                <span class="label" data-en="Stage">場景</span>
                 <div class="seg seg-wrap" role="radiogroup" aria-label="場景" data-testid="stage" id="stage-pick"></div>
                 <p class="field-note" id="stage-desc" data-testid="stage-desc"></p>
               </div>
               <div class="field" id="ff-field" hidden>
-                <span class="label">友軍傷害</span>
+                <span class="label" data-en="Friendly fire">友軍傷害</span>
                 <div class="seg" role="radiogroup" aria-label="友軍傷害" data-testid="friendly-fire">
-                  <button type="button" role="radio" data-ff="off" data-testid="ff-off" aria-checked="true">關閉</button>
-                  <button type="button" role="radio" data-ff="on" data-testid="ff-on" aria-checked="false">開啟</button>
+                  <button type="button" role="radio" data-ff="off" data-testid="ff-off" aria-checked="true" data-en="Off">關閉</button>
+                  <button type="button" role="radio" data-ff="on" data-testid="ff-on" aria-checked="false" data-en="On">開啟</button>
                 </div>
               </div>
               <div class="field">
-                <span class="label">電腦難度</span>
+                <span class="label" data-en="CPU level">電腦難度</span>
                 <div class="seg" role="radiogroup" aria-label="電腦難度" data-testid="level">
-                  <button type="button" role="radio" data-level="easy" data-testid="level-easy" aria-checked="false">簡單</button>
-                  <button type="button" role="radio" data-level="normal" data-testid="level-normal" aria-checked="true">普通</button>
-                  <button type="button" role="radio" data-level="hard" data-testid="level-hard" aria-checked="false">困難</button>
+                  <button type="button" role="radio" data-level="easy" data-testid="level-easy" aria-checked="false" data-en="Easy">簡單</button>
+                  <button type="button" role="radio" data-level="normal" data-testid="level-normal" aria-checked="true" data-en="Normal">普通</button>
+                  <button type="button" role="radio" data-level="hard" data-testid="level-hard" aria-checked="false" data-en="Hard">困難</button>
                 </div>
               </div>
               <div class="field">
-                <span class="label">P2（同一台鍵盤）</span>
+                <span class="label" data-en="P2 (same keyboard)">P2（同一台鍵盤）</span>
                 <div class="seg" role="radiogroup" aria-label="P2" data-testid="p2-slot">
-                  <button type="button" role="radio" data-p2="off" aria-checked="true">不參加</button>
-                  <button type="button" role="radio" data-p2="opponent" aria-checked="false">對手</button>
-                  <button type="button" role="radio" data-p2="teammate" aria-checked="false">隊友</button>
+                  <button type="button" role="radio" data-p2="off" aria-checked="true" data-en="None">不參加</button>
+                  <button type="button" role="radio" data-p2="opponent" aria-checked="false" data-en="Rival">對手</button>
+                  <button type="button" role="radio" data-p2="teammate" aria-checked="false" data-en="Ally">隊友</button>
                 </div>
               </div>
               <div class="field" id="p2-char-field" hidden>
-                <span class="label">P2 角色</span>
+                <span class="label" data-en="P2 fighter">P2 角色</span>
                 <div class="seg seg-grid" role="radiogroup" aria-label="P2 角色" data-pick="p2"></div>
               </div>
               <div class="field">
-                <span class="label">畫面震動</span>
+                <span class="label" data-en="Screen shake">畫面震動</span>
                 <div class="seg" role="radiogroup" aria-label="畫面震動" data-testid="shake">
-                  <button type="button" role="radio" data-shake="full" data-testid="shake-full" aria-checked="true">正常</button>
-                  <button type="button" role="radio" data-shake="reduced" data-testid="shake-reduced" aria-checked="false">減弱</button>
+                  <button type="button" role="radio" data-shake="full" data-testid="shake-full" aria-checked="true" data-en="Full">正常</button>
+                  <button type="button" role="radio" data-shake="reduced" data-testid="shake-reduced" aria-checked="false" data-en="Reduced">減弱</button>
                 </div>
               </div>
               <p class="note" id="mode-note" data-testid="mode-note"></p>
             </div>
             <div class="menu-col">
               <div class="field">
-                <span class="label">P1 角色</span>
+                <span class="label" data-en="P1 fighter">P1 角色</span>
                 <div class="seg seg-grid" role="radiogroup" aria-label="P1 角色" data-pick="p1"></div>
               </div>
               <article class="char-card" id="char-card" data-testid="char-card" aria-live="polite"></article>
             </div>
           </div>
           <div class="actions">
-            <button type="button" class="btn primary" id="btn-start" data-testid="start">開打</button>
-            <button type="button" class="btn" id="btn-help" data-testid="help">操作與招式</button>
+            <button type="button" class="btn primary" id="btn-start" data-testid="start" data-en="Fight!">開打</button>
+            <button type="button" class="btn" id="btn-help" data-testid="help" data-en="Controls & moves">操作與招式</button>
           </div>
           <button type="button" class="btn online-entry" id="btn-online" data-testid="online">線上對戰（需登入）</button>
         </div>
@@ -146,18 +146,18 @@
               <div class="field"><span class="label">隊伍</span><div class="seg seg-team" role="radiogroup" aria-label="隊伍" id="room-team"></div></div>
             </div>
             <div class="actions">
-              <button type="button" class="btn primary" id="btn-room-start" data-testid="room-start">開打</button>
+              <button type="button" class="btn primary" id="btn-room-start" data-testid="room-start" data-en="Fight!">開打</button>
               <p class="note" id="room-wait">等房主按開打</p>
             </div>
           </div>
           <p id="online-msg" class="online-msg" role="status" data-testid="online-msg"></p>
-          <div class="actions"><button type="button" class="btn" id="btn-online-back" data-testid="online-back">回主選單</button></div>
+          <div class="actions"><button type="button" class="btn" id="btn-online-back" data-testid="online-back" data-en="Main menu">回主選單</button></div>
         </div>
       </section>
 
       <section id="online-result" class="overlay" hidden data-testid="online-result">
         <div class="panel">
-          <h2 id="online-result-title">勝利</h2>
+          <h2 id="online-result-title" data-en="Victory">勝利</h2>
           <p id="online-result-sub" class="sub"></p>
           <div class="actions">
             <button type="button" class="btn primary" id="btn-online-rematch" data-testid="online-rematch">回房間再來一局</button>
@@ -169,56 +169,56 @@
 
       <section id="help" class="overlay" hidden data-testid="help-panel">
         <div class="panel wide">
-          <h2>操作與招式</h2>
+          <h2 data-en="Controls & moves">操作與招式</h2>
           <div class="help-grid">
             <div class="help-block only-keys">
-              <h3>鍵盤</h3>
+              <h3 data-en="Keyboard">鍵盤</h3>
               <table>
                 <thead><tr><th></th><th>P1</th><th>P2</th></tr></thead>
                 <tbody>
-                  <tr><td>移動</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>方向鍵</td></tr>
-                  <tr><td>攻擊</td><td><kbd>J</kbd></td><td><kbd>1</kbd></td></tr>
-                  <tr><td>跳</td><td><kbd>K</kbd></td><td><kbd>2</kbd></td></tr>
-                  <tr><td>防禦</td><td><kbd>L</kbd></td><td><kbd>3</kbd></td></tr>
-                  <tr><td>暫停</td><td colspan="2"><kbd>Esc</kbd></td></tr>
+                  <tr><td data-en="Move">移動</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td data-en="Arrow keys">方向鍵</td></tr>
+                  <tr><td data-en="Attack">攻擊</td><td><kbd>J</kbd></td><td><kbd>1</kbd></td></tr>
+                  <tr><td data-en="Jmp">跳</td><td><kbd>K</kbd></td><td><kbd>2</kbd></td></tr>
+                  <tr><td data-en="Guard">防禦</td><td><kbd>L</kbd></td><td><kbd>3</kbd></td></tr>
+                  <tr><td data-en="Pause">暫停</td><td colspan="2"><kbd>Esc</kbd></td></tr>
                 </tbody>
               </table>
             </div>
             <div class="help-block only-touch">
-              <h3>觸控</h3>
+              <h3 data-en="Touch">觸控</h3>
               <ul>
-                <li>左下搖桿：移動，往左右快推兩下是跑步</li>
-                <li>右下按鈕：<b>攻</b> 攻擊、<b>跳</b> 跳、<b>防</b> 防禦</li>
-                <li>招式輸入：先點 <b>防</b>，再推搖桿，最後點 <b>攻</b></li>
-                <li>快捷：點 <b>必</b> 直接出招，搖桿推左右是波動，不推或推上是升龍</li>
-                <li>請把手機轉成橫向</li>
+                <li data-en-html="Left stick: move. Flick left or right twice to run.">左下搖桿：移動，往左右快推兩下是跑步</li>
+                <li data-en-html="Right buttons: &lt;b&gt;Atk&lt;/b&gt; attack, &lt;b&gt;Jmp&lt;/b&gt; jump, &lt;b&gt;Grd&lt;/b&gt; guard">右下按鈕：<b>攻</b> 攻擊、<b>跳</b> 跳、<b>防</b> 防禦</li>
+                <li data-en-html="Special: tap &lt;b&gt;Grd&lt;/b&gt;, push the stick, then tap &lt;b&gt;Atk&lt;/b&gt;">招式輸入：先點 <b>防</b>，再推搖桿，最後點 <b>攻</b></li>
+                <li data-en-html="Shortcut: tap &lt;b&gt;Sp&lt;/b&gt;. Stick left or right for the forward special, neutral or up for the rising special.">快捷：點 <b>必</b> 直接出招，搖桿推左右是波動，不推或推上是升龍</li>
+                <li data-en-html="Turn your phone sideways">請把手機轉成橫向</li>
               </ul>
             </div>
             <div class="help-block">
-              <h3>招式</h3>
+              <h3 data-en="Moves">招式</h3>
               <ul id="move-list"></ul>
             </div>
           </div>
           <div class="actions">
-            <button type="button" class="btn primary" id="btn-help-close" data-testid="help-close">回去</button>
-            <button type="button" class="btn" id="btn-quit" hidden>回主選單</button>
+            <button type="button" class="btn primary" id="btn-help-close" data-testid="help-close" data-en="Back">回去</button>
+            <button type="button" class="btn" id="btn-quit" hidden data-en="Main menu">回主選單</button>
           </div>
         </div>
       </section>
 
       <section id="result" class="overlay" hidden data-testid="result">
         <div class="panel">
-          <h2 id="result-title">勝利</h2>
+          <h2 id="result-title" data-en="Victory">勝利</h2>
           <p id="result-sub" class="sub"></p>
           <div class="actions">
-            <button type="button" class="btn primary" id="btn-rematch" data-testid="rematch">再來一局</button>
-            <button type="button" class="btn" id="btn-menu" data-testid="back-menu">回主選單</button>
+            <button type="button" class="btn primary" id="btn-rematch" data-testid="rematch" data-en="Play again">再來一局</button>
+            <button type="button" class="btn" id="btn-menu" data-testid="back-menu" data-en="Main menu">回主選單</button>
           </div>
         </div>
       </section>
 
       <div id="rotate" class="overlay">
-        <div class="panel"><p>把手機轉成橫向來玩</p></div>
+        <div class="panel"><p data-en="Turn your phone sideways to play">把手機轉成橫向來玩</p></div>
       </div>
     </main>
     <script type="module" src="/src/main.ts"></script>

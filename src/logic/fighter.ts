@@ -56,7 +56,7 @@ function nearbyGroundItem(s: GameState, f: Fighter): number | null {
 /** Tries a special move. Returns false when the input is not a special or MP is too low. */
 function trySpecial(s: GameState, f: Fighter): boolean {
   const match = detectSpecial(f.presses, s.tick, f.facing);
-  if (!match) return false;
+  if (!match || f.lockedSpecials?.includes(match.special)) return false;
   const sp = CHARACTERS[f.charId].specials[match.special];
   if (f.mp < sp.cost) return false;
   f.mp -= sp.cost;

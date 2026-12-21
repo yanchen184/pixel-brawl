@@ -1,7 +1,11 @@
-import { CHARACTERS, type Team } from '../logic';
+import type { Team } from '../logic';
+import { L, charName } from '../i18n';
 import type { MatchConfig, RosterEntry } from './roster';
 
 export const TEAM_NAMES = ['黃隊', '藍隊', '紅隊', '綠隊'] as const;
+const TEAM_NAMES_EN = ['Yellow team', 'Blue team', 'Red team', 'Green team'] as const;
+
+export const teamName = (t: Team): string => L(TEAM_NAMES[t], TEAM_NAMES_EN[t]);
 
 export interface ResultText {
   readonly title: string;
@@ -10,23 +14,26 @@ export interface ResultText {
 
 function survivalText(winner: Team, roster: readonly RosterEntry[], c: MatchConfig): ResultText {
   const champ = roster.find((r) => r.setup.team === winner);
-  const name = champ ? CHARACTERS[champ.setup.charId].name : TEAM_NAMES[winner];
-  const sub = `${name}撐到最後`;
-  if (c.autoP1) return { title: `${TEAM_NAMES[winner]}獲勝`, sub };
-  if (champ?.seat === 'p1') return { title: roster.some((r) => r.seat === 'p2') ? 'P1 獲勝' : '勝利！', sub };
-  if (champ?.seat === 'p2') return { title: 'P2 獲勝', sub };
-  return { title: '落敗', sub: `${sub}，再來一局吧` };
+  const name = champ ? charName(champ.setup.charId) : teamName(winner);
+  const sub = L(`${name}撐到最後`, `${name} is the last one standing`);
+  if (c.autoP1) return { title: L(`${teamName(winner)}獲勝`, `${teamName(winner)} wins`), sub };
+  if (champ?.seat === 'p1') return { title: roster.some((r) => r.seat === 'p2') ? L('P1 獲勝', 'P1 wins') : L('勝利！', 'Victory!'), sub };
+  if (champ?.seat === 'p2') return { title: L('P2 獲勝', 'P2 wins'), sub };
+  return { title: L('落敗', 'Defeat'), sub: L(`${sub}，再來一局吧`, `${sub}. Try again!`) };
 }
 
 /** Result wording from the viewer's side: P1's team when a human plays P1, neutral otherwise. */
 export function resultText(winner: Team | -1 | null, roster: readonly RosterEntry[], c: MatchConfig): ResultText {
-  if (winner === null || winner === -1) return { title: '平手', sub: '雙方同時倒下' };
+  if (winner === null || winner === -1) return { title: L('平手', 'Draw'), sub: L('雙方同時倒下', 'Both sides fell together') };
   if (c.mode === 'survival') return survivalText(winner, roster, c);
-  const name = TEAM_NAMES[winner];
+  const name = teamName(winner);
   const p2 = roster.find((r) => r.seat === 'p2');
-  if (c.autoP1) return { title: `${name}獲勝`, sub: '電腦對戰結束' };
+  const last = L(`${name}撐到最後`, `${name} held on to the end`);
+  if (c.autoP1) return { title: L(`${name}獲勝`, `${name} wins`), sub: L('電腦對戰結束', 'CPU match over') };
   if (p2 && p2.setup.team !== 0) {
-    return { title: winner === 0 ? 'P1 獲勝' : 'P2 獲勝', sub: `${name}撐到最後` };
+    return { title: winner === 0 ? L('P1 獲勝', 'P1 wins') : L('P2 獲勝', 'P2 wins'), sub: last };
   }
-  return winner === 0 ? { title: '勝利！', sub: `${name}撐到最後` } : { title: '落敗', sub: `${name}獲勝，再來一局吧` };
+  return winner === 0
+    ? { title: L('勝利！', 'Victory!'), sub: last }
+    : { title: L('落敗', 'Defeat'), sub: L(`${name}獲勝，再來一局吧`, `${name} wins. Try again!`) };
 }
