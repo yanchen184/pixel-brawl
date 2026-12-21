@@ -174,6 +174,13 @@ export interface FighterSetup {
   readonly lockedSpecials?: readonly SpecialId[];
 }
 
+/**
+ * Optional match rule (daily challenge):
+ * `heavy` gives every hit 1.5x damage, `fullMeter` starts everyone at full MP,
+ * `lastStand` starts fighter 0 at half HP.
+ */
+export type MatchRule = 'heavy' | 'fullMeter' | 'lastStand';
+
 export interface GameSetup {
   readonly seed: number;
   readonly fighters: readonly FighterSetup[];
@@ -181,12 +188,15 @@ export interface GameSetup {
   readonly stage?: StageId;
   /** Teammates can hit each other. Off when omitted. */
   readonly friendlyFire?: boolean;
+  readonly rule?: MatchRule;
 }
 
 export interface GameState {
   tick: number;
   stage: StageId;
   friendlyFire: boolean;
+  /** Multiplies every hit's damage. 1 when omitted. */
+  damageScale?: number;
   rng: number;
   phase: 'fight' | 'over';
   winner: Team | -1 | null;
