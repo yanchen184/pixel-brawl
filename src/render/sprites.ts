@@ -1,3 +1,4 @@
+import { assetUrl } from '../platform/target';
 import type { CharId } from '../logic';
 
 /** Every animation a fighter sheet must provide. */
@@ -95,13 +96,13 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error(`Image failed to load: ${url}`));
-    img.src = url;
+    img.src = assetUrl(url);
   });
 }
 
 /** Loads the fighter atlas and returns one sheet per `<charId>-<variant>`. */
 export async function loadSheets(ids: readonly CharId[]): Promise<Map<string, SpriteSheet>> {
-  const [image, res] = await Promise.all([loadImage(ATLAS_IMAGE), fetch(ATLAS_MANIFEST)]);
+  const [image, res] = await Promise.all([loadImage(ATLAS_IMAGE), fetch(assetUrl(ATLAS_MANIFEST))]);
   if (!res.ok) throw new Error(`Fighter atlas manifest failed to load: ${res.status}`);
   const atlas = parseAtlas(await res.json(), ids);
   const sheets = new Map<string, SpriteSheet>();

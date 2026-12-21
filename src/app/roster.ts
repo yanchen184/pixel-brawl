@@ -1,4 +1,4 @@
-import { CHAR_IDS, STAGE_IDS, type AiLevel, type CharId, type FighterSetup, type GameSetup, type StageId, type Team } from '../logic';
+import { CHAR_IDS, STAGE_IDS, type AiLevel, type SpecialId, type CharId, type FighterSetup, type GameSetup, type StageId, type Team } from '../logic';
 
 /** `survival`: four fighters, every one on its own team, last one standing wins. */
 export type Mode = '1v1' | '2v2' | 'survival';
@@ -21,6 +21,10 @@ export interface MatchConfig {
   readonly stage?: StageChoice;
   /** Teammates can hit each other (2v2 only). Off when omitted. */
   readonly friendlyFire?: boolean;
+  /** Characters for the CPU seats, in seat order. The default picks are used when omitted or too short. */
+  readonly cpuChars?: readonly CharId[];
+  /** Specials player 1 cannot use yet. */
+  readonly p1Locked?: readonly SpecialId[];
 }
 
 export type Seat = 'p1' | 'p2' | 'cpu';
@@ -53,7 +57,12 @@ function survivalRoster(c: MatchConfig, seat: (team: Team, charId: CharId, who: 
 /** Builds the fighter list for a match. Empty slots are filled by AI. */
 export function buildRoster(c: MatchConfig): RosterEntry[] {
   const level = c.level ?? 'normal';
-  const seat = (team: Team, charId: CharId, who: Seat): RosterEntry => seatFor(team, charId, who, c.autoP1 && who === 'p1', level);
+  let cpuIndex = 0;
+  const seat = (team: Team, charId: CharId, who: Seat): RosterEntry => {
+    const picked = who === 'cpu' ? (c.cpuChars?.[cpuIndex++] ?? charId) : charId;
+    const entry = seatFor(team, picked, who, c.autoP1 && who === 'p1', level);
+    return who === 'p1' && c.p1Locked?.length ? { ...entry, setup: { ...entry.setup, lockedSpecials: c.p1Locked } } : entry;
+  };
   if (c.mode === 'survival') return survivalRoster(c, seat);
   const p2Opp = c.p2 === 'opponent';
   const p2Mate = c.p2 === 'teammate' && c.mode === '2v2';

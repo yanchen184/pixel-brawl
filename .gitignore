@@ -3,6 +3,7 @@
 .wrangler/
 __pycache__/
 dist/
+dist-crazygames/
 node_modules/
 playwright-report/
 test-results/

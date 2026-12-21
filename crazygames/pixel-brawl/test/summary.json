@@ -1,0 +1,35 @@
+{
+  "initialDownload": {
+    "atMs": 4384,
+    "gameBytes": 1730962,
+    "sdkBytes": 30101,
+    "gameRequests": 26
+  },
+  "eventsA": [
+    "0.5s game loading start",
+    "0.7s game loading stop",
+    "4.4s gameplay start",
+    "10.2s gameplay stop",
+    "60.5s midgame ad",
+    "65.5s gameplay start",
+    "69.0s gameplay stop",
+    "91.4s gameplay start",
+    "93.2s gameplay stop",
+    "94.0s gameplay start",
+    "95.9s gameplay stop",
+    "96.9s gameplay start",
+    "98.6s gameplay stop",
+    "100.2s gameplay start",
+    "102.6s happytime",
+    "102.6s gameplay stop"
+  ],
+  "eventsB": [
+    "0.6s game loading start",
+    "0.8s game loading stop",
+    "1.9s gameplay start",
+    "4.1s gameplay stop",
+    "6.0s rewarded ad",
+    "11.1s gameplay start",
+    "13.3s gameplay stop"
+  ]
+}

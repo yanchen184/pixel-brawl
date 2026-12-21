@@ -46,6 +46,7 @@ function createFighter(setup: FighterSetup, id: number, slot: number, teamSize: 
     hitIds: [],
     aiLevel: setup.level ?? 'normal',
     ai: { plan: [] },
+    ...(setup.lockedSpecials?.length ? { lockedSpecials: [...setup.lockedSpecials] } : {}),
   };
 }
 

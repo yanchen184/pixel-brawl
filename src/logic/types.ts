@@ -64,6 +64,8 @@ export interface AiMemory {
 
 export interface Fighter {
   id: number;
+  /** Present only when the setup locks some specials. */
+  lockedSpecials?: readonly SpecialId[];
   name: string;
   charId: CharId;
   team: Team;
@@ -168,6 +170,8 @@ export interface FighterSetup {
   readonly name?: string;
   /** AI difficulty, `normal` when omitted. */
   readonly level?: AiLevel;
+  /** Specials this fighter cannot cast yet (arcade unlocks). All usable when omitted. */
+  readonly lockedSpecials?: readonly SpecialId[];
 }
 
 export interface GameSetup {

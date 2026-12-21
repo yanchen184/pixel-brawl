@@ -36,13 +36,32 @@ export class Sound {
   private ctx: AudioContext | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private mutedFlag = readMuted();
+  /** Mute requested by the host platform (ads, platform audio setting); never saved. */
+  private externalMute = false;
 
   get muted(): boolean {
     return this.mutedFlag;
   }
 
+  setExternalMute(on: boolean): void {
+    this.externalMute = on;
+    this.syncContext();
+  }
+
+  private get silenced(): boolean {
+    return this.mutedFlag || this.externalMute;
+  }
+
+  /** A suspended context guarantees silence for sounds already scheduled. */
+  private syncContext(): void {
+    if (!this.ctx) return;
+    if (this.silenced) void this.ctx.suspend();
+    else void this.ctx.resume();
+  }
+
   setMuted(on: boolean): void {
     this.mutedFlag = on;
+    this.syncContext();
     try {
       localStorage.setItem(MUTE_KEY, on ? '1' : '0');
     } catch {
@@ -62,10 +81,11 @@ export class Sound {
       seed = (seed * 16807) % 2147483647;
       data[i] = (seed / 2147483647) * 2 - 1;
     }
+    this.syncContext();
   }
 
   play(events: readonly GameEvent[]): void {
-    if (this.mutedFlag || !this.ctx) return;
+    if (this.silenced || !this.ctx) return;
     if (this.ctx.state === 'suspended') void this.ctx.resume();
     for (const e of events) {
       const tone = toneFor(e);
