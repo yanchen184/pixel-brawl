@@ -46,3 +46,21 @@ SDK 的靜音狀態或廣告播放中任一成立時，遊戲音效 SHALL 靜音
 #### Scenario: Locked character
 - **WHEN** 新玩家（等級 1）開啟街機模式
 - **THEN** 只能選 bram 與 suzu
+
+### Requirement: Daily challenge
+標題畫面 SHALL 有每日挑戰按鈕，點一次就開打。挑戰由日期決定，同一天所有玩家相同：對手（不會與玩家同角色）、場地與一條規則（`src/cg/progress.ts:96`）。規則三選一：重擊（每次傷害 ×1.5，`src/logic/game.ts:54`）、滿能量（所有人開場 MP 全滿）、背水一戰（玩家 1 只有一半血量，`src/logic/game.ts:56`）。每天第一次贏 SHALL 給 120 XP，其餘結果給一般敗場 XP，次數不限，換日重置（`src/cg/progress.ts:149`）。
+
+#### Scenario: Same challenge for everyone on a day
+- **WHEN** 同一天用不同角色查詢挑戰
+- **THEN** 場地與規則相同，對手不與玩家同角色（`tests/retention.test.ts:48`）
+
+#### Scenario: Bonus once per day
+- **WHEN** 同一天先輸一次、再贏兩次挑戰
+- **THEN** 輸與第二次贏都只給一般敗場 XP，第一次贏給 120 XP，嘗試次數記 3（`tests/retention.test.ts:59`）
+
+### Requirement: Next unlock and play again
+每個結算畫面 SHALL 顯示下一個解鎖目標：還有角色沒開時寫角色、等級與還差多少 XP；角色全開後寫下一個必殺技還差幾勝；全部解鎖後不顯示（`src/cg/progress.ts:163`、`src/cg/arcadeUi.ts:81`）。街機敗場 SHALL 有「再一局」按鈕（`src/cg/arcadeUi.ts:345`），挑戰結算 SHALL 有再挑戰與回標題兩個按鈕（`src/cg/arcadeUi.ts:215`）。
+
+#### Scenario: New player sees the first unlock
+- **WHEN** 新存檔查詢下一個解鎖
+- **THEN** 是 Echo Eko、等級 2、還差升到 2 級所需的 XP（`tests/retention.test.ts:83`）
