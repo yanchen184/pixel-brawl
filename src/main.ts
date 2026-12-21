@@ -47,6 +47,9 @@ interface TestHook {
   readonly online: () => OnlineTestInfo;
   readonly drop: () => void;
   readonly camera: () => CameraView | null;
+  readonly adPaused: () => boolean;
+  /** Ends the current arcade fight as a player-1 win. */
+  readonly arcadeWin: () => void;
 }
 
 declare global {
@@ -86,7 +89,14 @@ async function boot(): Promise<void> {
     sound.setMuted(!sound.muted);
     syncMute();
   });
-  if (IS_CG) cg().onMuteChange((m) => sound.setExternalMute(m));
+  let sdkMuted = false;
+  let adPaused = false;
+  const syncExternalMute = (): void => sound.setExternalMute(sdkMuted || adPaused);
+  if (IS_CG)
+    cg().onMuteChange((m) => {
+      sdkMuted = m;
+      syncExternalMute();
+    });
   const unlockAudio = (): void => sound.unlock();
   window.addEventListener('pointerdown', unlockAudio, { once: true });
   window.addEventListener('keydown', unlockAudio, { once: true });
@@ -99,7 +109,6 @@ async function boot(): Promise<void> {
   let screen: Screen = 'title';
   let match = new Match({ mode: '2v2', p1Char: 'bram', p2Char: 'suzu', p2: 'off', seed: 99, autoP1: true }, 1);
   let renderer = new Renderer(ctx, art, makeTags(match.roster), reducedMotion);
-  let adPaused = false;
   let arcade: CgArcade | null = null;
 
   const setGameplay = (on: boolean): void => {
@@ -255,12 +264,13 @@ async function boot(): Promise<void> {
   if (IS_CG) {
     for (const id of ['#btn-online', '#btn-title-online']) $(id).hidden = true;
     arcade = new CgArcade({
-      start,
+      start: (config) => start({ ...config, autoP1: config.autoP1 || params.auto }),
       showTitle: () => show('title'),
       showFreeBattle: () => show('menu'),
       showResult: () => show('cg-result'),
       setAdPause: (on) => {
         adPaused = on;
+        syncExternalMute();
       },
     });
     arcade.mount($('#title .title-body'), $('#app'), $('#stage-wrap'));
@@ -273,6 +283,10 @@ async function boot(): Promise<void> {
       online: () => online.testInfo(),
       drop: () => online.dropForTest(),
       camera: () => renderer.camera,
+      adPaused: () => adPaused,
+      arcadeWin: () => {
+        if (screen === 'play' && arcade?.active) arcade.finish(0);
+      },
     };
   }
   show(params.start || params.room || params.online ? 'menu' : 'title');
